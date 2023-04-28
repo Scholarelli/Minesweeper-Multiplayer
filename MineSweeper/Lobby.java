@@ -28,6 +28,9 @@ public class Lobby extends JFrame {
         BottoneIndietro.setFont(new Font("Segoe UI", Font.BOLD, 14));
         BottoneInizio.setFont(new Font("Segoe UI", Font.BOLD, 14));
 
+        listaUtenti.setFont(new Font("Segoe UI", Font.BOLD, 16));
+
+
         pack();// setta le dimensioni in modo tale che ogni componente si ala suo interno
     }
     public static void main(String[] args) {
