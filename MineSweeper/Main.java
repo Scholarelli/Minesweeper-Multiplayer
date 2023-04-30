@@ -3,7 +3,7 @@ package MineSweeper;
 public class Main {
     public static void main(String[] args) {
 
-        Minesweeper a=new Minesweeper();
+        Campo a=new Campo();
 
 
 

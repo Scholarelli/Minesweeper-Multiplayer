@@ -6,7 +6,6 @@ enum StatoCella {
     Coperta
 }
 
-
 public class Cella {
 
 
@@ -22,21 +21,20 @@ public class Cella {
     }
 
 
-
     public boolean isBomb() {
         return contatore == -1;
     }
 
-    public int  rivela(){
+    public int rivela() {
 
         if (statoCella == StatoCella.Coperta) statoCella = StatoCella.Scoperta;
         return contatore;
     }
 
-    public String coperta(){
+    public String coperta() {
 
         if (statoCella == StatoCella.Coperta)
-        return "X";
+            return "X";
         return String.format("%d", contatore);
 
     }
@@ -45,7 +43,7 @@ public class Cella {
     public String toString() {
         return "Cella{" +
                 "contatore = " + contatore +
-                ", statoCella = " + statoCella +coperta()+
+                ", statoCella = " + statoCella + coperta() +
                 '}';
     }
 }
