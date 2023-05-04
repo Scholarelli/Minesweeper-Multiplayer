@@ -1,9 +1,9 @@
 package MineSweeper;
 
 
+import java.util.Arrays;
 
-
-public class Minesweeper {
+public class MineSweeper  {
 
 
 
@@ -15,7 +15,7 @@ public class Minesweeper {
     private int x = 0;
 
 
-    public Minesweeper() {
+    public MineSweeper() {
 
         // Inizializza il campo minato con tutti zeri
 
@@ -109,9 +109,83 @@ public class Minesweeper {
 
 
     }
+    public Cella bandiera(int x, int y) {
+        field[y][x].flag();
 
-    public  int rivela(int x, int y) {
-        field[y][x].rivela();
-        return field[y][x].contatore;
+        // Stampa la matrice aggiornata dopo l'operazione
+        for (int i = 0; i < n; i++) {
+            for (int j = 0; j < m; j++) {
+                System.out.print(field[i][j] + " ");
+            }
+            System.out.println();
+        }
+
+        return field[y][x];
+    }
+
+    public Cella rivela(int x,int y){
+        field[y][x].scoperta();
+             // Stampa la matrice aggiornata dopo l'operazione
+        for (int i = 0; i < n; i++) {
+            for (int j = 0; j < m; j++) {
+                System.out.print(field[i][j] + " ");
+            }
+            System.out.println();
+        }
+
+        return field[y][x];
+    }
+
+    public void floodFill(int x, int y) {
+        // Controllo se la cella corrente è vuota
+        if (field[y][x].scoperta()) {
+            return;
+        }
+
+        // Scopro la cella corrente
+        field[y][x].scoperta();
+
+        // Controllo se la cella corrente ha zero mine adiacenti
+        if (field[y][x].contatore == 0) {
+            // Controllo le celle adiacenti
+            if (y > 0) {
+                floodFill(x, y - 1); // sopra
+            }
+            if (y < n - 1) {
+                floodFill(x, y + 1); // sotto
+            }
+            if (x > 0) {
+                floodFill(x - 1, y); // sinistra
+            }
+            if (x < m - 1) {
+                floodFill(x + 1, y); // destra
+            }
+            if (y > 0 && x < m - 1) {
+                floodFill(x + 1, y - 1); // in alto a destra
+            }
+            if (y > 0 && x > 0) {
+                floodFill(x - 1, y - 1); // in alto a sinistra
+            }
+            if (y < n - 1 && x < m - 1) {
+                floodFill(x + 1, y + 1); // in basso a destra
+            }
+            if (y < n - 1 && x > 0) {
+                floodFill(x - 1, y + 1); // in basso a sinistra
+            }
+        }
+    }
+
+    public Cella bomba(int x,int y){
+        field[y][x].isBomb();
+        return field[y][x];
+
+    }
+
+
+    @Override
+    public String toString() {
+        return "MineSweeper{" +
+                "field=" + Arrays.toString(field) +
+                '}';
     }
 }
