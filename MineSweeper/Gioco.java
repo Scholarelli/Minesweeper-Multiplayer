@@ -9,7 +9,7 @@ import java.util.ArrayList;
 import java.util.Observable;
 import java.util.Observer;
 
-public class Gioco extends JFrame implements Observer {
+public class Gioco extends JFrame {
 
 
     private JPanel panel1;
@@ -130,22 +130,6 @@ public class Gioco extends JFrame implements Observer {
     public void removeMouseListenerButtons(MouseListener actionListener) {
         for (Campominato.Cella button : CampodiGioco.getButtons()) {
             button.removeMouseListener(actionListener);
-        }
-    }
-
-    @Override
-    public void update(Observable o, Object arg) {
-        boolean perso = false;
-        ArrayList<Cella> changedList = (ArrayList<Cella>) arg;
-        for (Cella cella : changedList) {
-            if (cella.getValue() == -1) perso = true;
-            int x = cella.x;
-            int y = cella.y;
-            CampodiGioco.CampoMinato[x][y].setText(cella.getTestuale());
-        }
-
-        if (perso) {
-            JOptionPane.showMessageDialog(this, "HAI PERSO");
         }
     }
 
