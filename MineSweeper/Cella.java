@@ -7,8 +7,6 @@ enum StatoCella {
 }
 
 public class Cella {
-
-
     int contatore;
     StatoCella statoCella = StatoCella.Coperta;
 
@@ -26,7 +24,6 @@ public class Cella {
     }
 
     public int rivela() {
-
         if (statoCella == StatoCella.Coperta) statoCella = StatoCella.Scoperta;
         return contatore;
     }

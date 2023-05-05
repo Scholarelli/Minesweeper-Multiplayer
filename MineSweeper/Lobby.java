@@ -37,7 +37,4 @@ public class Lobby extends JFrame {
 
         Lobby utenti= new Lobby();
     }
-
-
-
 }

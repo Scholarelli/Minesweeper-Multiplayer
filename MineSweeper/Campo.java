@@ -1,8 +1,9 @@
 package MineSweeper;
 
 import java.util.ArrayList;
+import java.util.Observable;
 
-public class Campo {
+public class Campo extends Observable {
     private int rows; // numero di righe del campo minato
     private int columns; // numero di colonne del campo minato
     private int bombs; // numero di mine sul campo minato
@@ -10,7 +11,7 @@ public class Campo {
 
 
     public Campo() {
-        new Campo(10, 10, 15);
+        this(10, 10, 15);
     }
 
     public Campo(int rows, int columns, int bombs) {
@@ -26,6 +27,10 @@ public class Campo {
             }
         }
 
+        inizializza();
+    }
+
+    public void inizializza() {
         // Posiziona le mine in modo casuale sul campo minato
         ArrayList<int[]> bombsCoordinates = new ArrayList<>(bombs);
         // Itera finché non si sono posizionate tutte le mine
@@ -35,7 +40,7 @@ public class Campo {
             int y = (int) (Math.random() * rows);
 
             // Controlla se la cella è vuota (non già occupata da una mina)
-            if (field[y][x].contatore != -1) {
+            if (field[y][x].contatore != -1 || field[y][x].statoCella != StatoCella.Scoperta) {
                 // Se la cella è vuota, posiziona una mina e incrementa il contatore
                 setValore(x, y, -1);
                 bombsCoordinates.add(new int[]{x, y});
@@ -65,6 +70,22 @@ public class Campo {
 
     public int rivela(int x, int y) {
         field[y][x].rivela();
+        setChanged();
+        notifyObservers(field);
         return field[y][x].contatore;
+    }
+
+    public StatoCella getStato(int x, int y) {
+        return field[y][x].statoCella;
+    }
+
+    public void toggleBandiera(int x, int y) {
+        Cella cella = field[y][x];
+        if (cella.statoCella == StatoCella.Scoperta) return;
+        if (cella.statoCella == StatoCella.Bandiera) {
+            cella.statoCella = StatoCella.Coperta;
+        } else {
+            cella.statoCella = StatoCella.Bandiera;
+        }
     }
 }
