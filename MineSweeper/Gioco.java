@@ -4,6 +4,7 @@ import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
 import java.awt.event.MouseListener;
+import java.lang.reflect.Array;
 import java.util.ArrayList;
 import java.util.Observable;
 import java.util.Observer;
@@ -95,7 +96,7 @@ public class Gioco extends JFrame implements Observer {
             ArrayList<Cella> celle = new ArrayList<>(larghezza * lunghezza);
             for (int i = 0; i < larghezza; i++) {
                 for (int j = 0; j < lunghezza; j++) {
-                    celle.add(CampoMinato[j][i]);
+                    celle.add(CampoMinato[i][j]);
                 }
             }
             return celle;
@@ -134,7 +135,18 @@ public class Gioco extends JFrame implements Observer {
 
     @Override
     public void update(Observable o, Object arg) {
-        System.out.println("Something happened");
+        boolean perso = false;
+        ArrayList<Cella> changedList = (ArrayList<Cella>) arg;
+        for (Cella cella : changedList) {
+            if (cella.getValue() == -1) perso = true;
+            int x = cella.x;
+            int y = cella.y;
+            CampodiGioco.CampoMinato[x][y].setText(cella.getTestuale());
+        }
+
+        if (perso) {
+            JOptionPane.showMessageDialog(this, "HAI PERSO");
+        }
     }
 
     public void updateCella(int x, int y, String valore) {

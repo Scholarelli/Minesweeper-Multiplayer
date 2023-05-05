@@ -20,28 +20,29 @@ public class GiocoController implements MouseListener {
         int x = bottone.x;
         int y = bottone.y;
         StatoCella statoCella = campo.getStato(x, y);
-        String valore = null;
+//        String valore = null;
         if (SwingUtilities.isLeftMouseButton(e)) {
-            if (statoCella == StatoCella.Coperta)
-                valore = String.valueOf(campo.rivela(x, y));
+            if (statoCella == StatoCella.Coperta) {
+                campo.rivelaAdiacenti(x, y);
+                campo.notifyObservers();
+            }
             else if (statoCella == StatoCella.Bandiera) {
                 campo.toggleBandiera(x, y);
-                valore = "x";
+                campo.notifyObservers();
             }
         } else if (SwingUtilities.isRightMouseButton(e)) {
             if (statoCella == StatoCella.Coperta) {
                 campo.toggleBandiera(x, y);
-                valore = "B";
+                campo.notifyObservers();
             }
         }
-
-        if (valore != null) {
-            gioco.updateCella(x, y, valore);
-            if (valore.equals("-1")) {
-                JOptionPane.showMessageDialog(gioco, "HAI PERSO");
-                gioco.removeMouseListenerButtons(this);
-            }
-        }
+//        if (valore != null) {
+//            gioco.updateCella(x, y, valore);
+//            if (valore.equals("-1")) {
+//                JOptionPane.showMessageDialog(gioco, "HAI PERSO");
+//                gioco.removeMouseListenerButtons(this);
+//            }
+//        }
     }
 
     @Override

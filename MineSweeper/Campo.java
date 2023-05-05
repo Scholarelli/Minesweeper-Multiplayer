@@ -7,7 +7,8 @@ public class Campo extends Observable {
     private int rows; // numero di righe del campo minato
     private int columns; // numero di colonne del campo minato
     private int bombs; // numero di mine sul campo minato
-    private Cella[][] field; // rappresentazione del campo minato
+    public Cella[][] field; // rappresentazione del campo minato
+    private ArrayList<Cella> changeList = new ArrayList<>();
 
 
     public Campo() {
@@ -23,7 +24,7 @@ public class Campo extends Observable {
         field = new Cella[rows][columns];
         for (int i = 0; i < rows; i++) {
             for (int j = 0; j < columns; j++) {
-                field[i][j] = new Cella();
+                field[i][j] = new Cella(j, i);
             }
         }
 
@@ -67,13 +68,16 @@ public class Campo extends Observable {
     private void setValore(int x, int y, int valore) {
         field[y][x].contatore = valore;
     }
-
-    public int rivela(int x, int y) {
-        field[y][x].rivela();
-        setChanged();
-        notifyObservers(field);
+    public int getValore(int x, int y) {
         return field[y][x].contatore;
     }
+
+    @Override
+    public void notifyObservers() {
+        notifyObservers(changeList.clone());
+        changeList.clear();
+    }
+
 
     public StatoCella getStato(int x, int y) {
         return field[y][x].statoCella;
@@ -86,6 +90,48 @@ public class Campo extends Observable {
             cella.statoCella = StatoCella.Coperta;
         } else {
             cella.statoCella = StatoCella.Bandiera;
+        }
+        setChanged();
+        changeList.add(field[y][x]);
+    }
+
+    public int rivela(int x, int y) {
+        if (getStato(x, y) == StatoCella.Bandiera) return 0;
+        field[y][x].rivela();
+        setChanged();
+        changeList.add(field[y][x]);
+        return field[y][x].contatore;
+    }
+
+    public void rivelaVuoti(int x, int y) {
+        if (x < 0 || y < 0) return;
+        if (x >= columns || y >= rows) return;
+        if (getStato(x, y) == StatoCella.Scoperta) return;
+        if (getValore(x, y) == -1) return;
+        rivela(x, y);
+        setChanged();
+        changeList.add(field[y][x]);
+        if (getValore(x, y) != 0) return;
+        rivelaVuoti(x + 1, y);
+        rivelaVuoti(x - 1, y);
+        rivelaVuoti(x, y - 1);
+        rivelaVuoti(x, y + 1);
+    }
+
+    public void rivelaAdiacenti(int x, int y) {
+        rivela(x, y);
+        rivelaVuoti(x + 1, y);
+        rivelaVuoti(x - 1, y);
+        rivelaVuoti(x, y - 1);
+        rivelaVuoti(x, y + 1);
+    }
+
+    public void print() {
+        for (Cella[] celle : field) {
+            for (Cella cella : celle) {
+                System.out.print(cella.getTestuale());
+            }
+            System.out.println();
         }
     }
 }

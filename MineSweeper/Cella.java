@@ -7,17 +7,31 @@ enum StatoCella {
 }
 
 public class Cella {
-    int contatore;
+    int x;
+    int y;
+    public int contatore;
     StatoCella statoCella = StatoCella.Coperta;
 
     public Cella() {
         contatore = 0;
     }
 
-    public Cella(int contatore) {
+    public Cella(int x, int y) {
+        this.x = x;
+        this.y = y;
+        contatore = 0;
+    }
+
+    public Cella(int x, int y, int contatore) {
+        this.x = x;
+        this.y = y;
         this.contatore = contatore;
     }
 
+
+    public int getValue() {
+        return contatore;
+    }
 
     public boolean isBomb() {
         return contatore == -1;
@@ -28,10 +42,12 @@ public class Cella {
         return contatore;
     }
 
-    public String coperta() {
-
+    public String getTestuale() {
         if (statoCella == StatoCella.Coperta)
             return "X";
+        else if(statoCella == StatoCella.Bandiera) {
+            return "B";
+        }
         return String.format("%d", contatore);
 
     }
@@ -40,7 +56,8 @@ public class Cella {
     public String toString() {
         return "Cella{" +
                 "contatore = " + contatore +
-                ", statoCella = " + statoCella + coperta() +
+                "x = " + x + " y = " + y +
+                ", statoCella = " + statoCella + getTestuale() +
                 '}';
     }
 }
