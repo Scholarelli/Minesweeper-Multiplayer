@@ -1,24 +1,28 @@
 package MineSweeper;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Observable;
 
 public class Campo extends Observable {
     private int rows; // numero di righe del campo minato
     private int columns; // numero di colonne del campo minato
-    private int bombs; // numero di mine sul campo minato
     public Cella[][] field; // rappresentazione del campo minato
     private ArrayList<Cella> changeList = new ArrayList<>();
+    private int bombsCounter = 0;
+    private ArrayList<Cella> bombs = new ArrayList<>();
+    private int hasWonCondition; // contatore di tutte le celle da scoprire, se 0 significa che hai vinto
+    private boolean lost = false;
 
 
     public Campo() {
-        this(10, 10, 15);
+        this(10, 10, 10);
     }
 
     public Campo(int rows, int columns, int bombs) {
         this.rows = rows;
         this.columns = columns;
-        this.bombs = bombs;
+        bombsCounter = bombs;
 
         // Inizializza il campo minato con tutti zeri
         field = new Cella[rows][columns];
@@ -28,12 +32,13 @@ public class Campo extends Observable {
             }
         }
 
-        inizializza();
+        inizializza(bombs);
     }
 
-    public void inizializza() {
+    public void inizializza(int bombs) {
+        hasWonCondition = rows * columns - bombs;
+        this.bombs.ensureCapacity(bombs);
         // Posiziona le mine in modo casuale sul campo minato
-        ArrayList<int[]> bombsCoordinates = new ArrayList<>(bombs);
         // Itera finché non si sono posizionate tutte le mine
         for (int i = 0; i < bombs; i++) {
             // Genera le coordinate (x, y) di una cella casuale
@@ -44,16 +49,16 @@ public class Campo extends Observable {
             if (field[y][x].contatore != -1 || field[y][x].statoCella != StatoCella.Scoperta) {
                 // Se la cella è vuota, posiziona una mina e incrementa il contatore
                 setValore(x, y, -1);
-                bombsCoordinates.add(new int[]{x, y});
+                this.bombs.add(field[y][x]);
 
             }
 
         }
 
         // Aggiorniamo i contatori delle celle confinanti le bombe generate
-        for (int[] coordinates : bombsCoordinates) {
-            int x = coordinates[0];
-            int y = coordinates[1];
+        for (Cella bomb : this.bombs) {
+            int x = bomb.x;
+            int y = bomb.y;
 
             // Iteriamo da x -1, y-1 a x + 1, y +1 per toccare tutti i vicini
             for (int offsetX = -1; offsetX < 2; offsetX++)
@@ -87,8 +92,11 @@ public class Campo extends Observable {
         Cella cella = field[y][x];
         if (cella.statoCella == StatoCella.Scoperta) return;
         if (cella.statoCella == StatoCella.Bandiera) {
+            bombsCounter++;
             cella.statoCella = StatoCella.Coperta;
-        } else {
+        } else if(cella.statoCella == StatoCella.Coperta) {
+            if (bombsCounter == 0) return;
+            bombsCounter--;
             cella.statoCella = StatoCella.Bandiera;
         }
         setChanged();
@@ -98,9 +106,19 @@ public class Campo extends Observable {
     public int rivela(int x, int y) {
         if (getStato(x, y) == StatoCella.Bandiera) return 0;
         field[y][x].rivela();
+        hasWonCondition--;
         setChanged();
         changeList.add(field[y][x]);
+        if (field[y][x].contatore == -1) lost = true;
         return field[y][x].contatore;
+    }
+
+    public void rivelaTutto() {
+        for (int i = 0; i < rows; i++) {
+            for (int j = 0; j < columns; j++) {
+                rivela(i, j);
+            }
+        }
     }
 
     public void rivelaVuoti(int x, int y) {
@@ -119,19 +137,26 @@ public class Campo extends Observable {
     }
 
     public void rivelaAdiacenti(int x, int y) {
-        rivela(x, y);
+        int valore = rivela(x, y);
+        if (valore != 0) return;
         rivelaVuoti(x + 1, y);
         rivelaVuoti(x - 1, y);
         rivelaVuoti(x, y - 1);
         rivelaVuoti(x, y + 1);
     }
 
-    public void print() {
-        for (Cella[] celle : field) {
-            for (Cella cella : celle) {
-                System.out.print(cella.getTestuale());
-            }
-            System.out.println();
-        }
+    public boolean hasWon() {
+        for (Cella bomb : bombs)
+            if (bomb.statoCella == StatoCella.Coperta) return false;
+        return !lost && hasWonCondition == 0;
     }
+
+    public boolean hasLost() {
+        return lost;
+    }
+
+    public int getBombsCounter() {
+        return bombsCounter;
+    }
+
 }

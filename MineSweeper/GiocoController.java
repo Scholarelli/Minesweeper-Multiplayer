@@ -14,7 +14,8 @@ public class GiocoController implements MouseListener, Observer {
     GiocoController(Campo campo, Gioco gioco) {
         this.gioco = gioco;
         this.campo = campo;
-        campo.addObserver(this);
+        campo.addObserver(gioco);
+        gioco.updateFlagsCounter(campo.getBombsCounter());
     }
 
     @Override
@@ -27,16 +28,24 @@ public class GiocoController implements MouseListener, Observer {
             if (statoCella == StatoCella.Coperta) {
                 campo.rivelaAdiacenti(x, y);
                 campo.notifyObservers();
-            }
-            else if (statoCella == StatoCella.Bandiera) {
+            } else if (statoCella == StatoCella.Bandiera) {
                 campo.toggleBandiera(x, y);
                 campo.notifyObservers();
+                gioco.updateFlagsCounter(campo.getBombsCounter());
             }
         } else if (SwingUtilities.isRightMouseButton(e)) {
             if (statoCella == StatoCella.Coperta) {
                 campo.toggleBandiera(x, y);
                 campo.notifyObservers();
             }
+        }
+        if (campo.hasLost()) {
+            JOptionPane.showMessageDialog(gioco, "HAI PERSO");
+            gioco.removeMouseListenerButtons(this);
+            campo.rivelaTutto();
+        } else if (campo.hasWon()) {
+            JOptionPane.showMessageDialog(gioco, "HAI VINTO");
+            gioco.removeMouseListenerButtons(this);
         }
     }
 
@@ -62,16 +71,5 @@ public class GiocoController implements MouseListener, Observer {
 
     @Override
     public void update(Observable o, Object arg) {
-        boolean perso = false;
-        ArrayList<Cella> changedList = (ArrayList<Cella>) arg;
-        for (Cella cella : changedList) {
-            if (cella.getValue() == -1) perso = true;
-            gioco.updateCella(cella.x,cella.y, cella.getTestuale());
-        }
-
-        if (perso) {
-            JOptionPane.showMessageDialog(gioco, "HAI PERSO");
-                gioco.removeMouseListenerButtons(this);
-        }
     }
 }
