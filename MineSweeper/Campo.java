@@ -16,13 +16,18 @@ public class Campo extends Observable {
 
 
     public Campo() {
-        this(10, 10, 10);
     }
 
     public Campo(int rows, int columns, int bombs) {
+        crea(rows, columns, bombs);
+    }
+
+    public void crea(int rows, int columns, int bombs) {
         this.rows = rows;
         this.columns = columns;
         bombsCounter = bombs;
+        this.lost = false;
+        changeList.clear();
 
         // Inizializza il campo minato con tutti zeri
         field = new Cella[rows][columns];
@@ -37,6 +42,7 @@ public class Campo extends Observable {
 
     public void inizializza(int bombs) {
         hasWonCondition = rows * columns - bombs;
+        this.bombs.clear();
         this.bombs.ensureCapacity(bombs);
         // Posiziona le mine in modo casuale sul campo minato
         // Itera finché non si sono posizionate tutte le mine
@@ -159,4 +165,11 @@ public class Campo extends Observable {
         return bombsCounter;
     }
 
+    public int getRows() {
+        return rows;
+    }
+
+    public int getColumns() {
+        return columns;
+    }
 }

@@ -20,10 +20,9 @@ public class Gioco extends JFrame implements Observer {
 
 
     Gioco(int x, int y) {
-        setTitle("Mine Sweeper");
+       setTitle("Mine Sweeper");
         setLocationRelativeTo(null); // quando apre la finestra la genera al centro
         setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE); // ritorna alla finestra quando chiudi
-        setVisible(true); // rende la finestra visibile
         panel1 = new JPanel(new GridBagLayout());
         panel1.setFont(new Font("Segoe UI", Font.BOLD, 14));
 
@@ -66,14 +65,12 @@ public class Gioco extends JFrame implements Observer {
 
         gamePanel = new Campominato(x, y);
         panel1.add(gamePanel, constraints);
-        panel1.setVisible(true);
         setContentPane(panel1);
 
+        panel1.setBorder(new EmptyBorder(0, 5, 5, 5)); // margini laterali griglia
 
-        panel1.setBorder(new EmptyBorder(0, 5, 5, 5)); // margini lateriali griglia
 
 
-        pack();
     }
 
     Gioco() {
@@ -139,6 +136,9 @@ public class Gioco extends JFrame implements Observer {
                 case "-1":
                     cella.setForeground(Color.RED);
                     break;
+                default:
+                    cella.setForeground(Color.BLACK);
+                    break;
             }
 
         }
@@ -170,6 +170,7 @@ public class Gioco extends JFrame implements Observer {
     @Override
     public void update(Observable o, Object arg) {
         gamePanel.setVisible(false); // Evitiamo che Java Swing aggiorni il pannello mentre aggiorniamo i bottoni
+        if (!(arg instanceof ArrayList)) return;
         ArrayList<Cella> changedList = (ArrayList<Cella>) arg;
         for (Cella cella : changedList) {
             gamePanel.updateCella(cella.x, cella.y, cella.getTestuale());

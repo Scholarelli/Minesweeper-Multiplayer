@@ -3,19 +3,37 @@ package MineSweeper;
 import javax.swing.*;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseListener;
-import java.util.ArrayList;
-import java.util.Observable;
-import java.util.Observer;
 
-public class GiocoController implements MouseListener, Observer {
-    Gioco gioco;
-    Campo campo;
+public class GiocoController implements MouseListener {
+    protected Gioco gioco;
+    protected Campo campo;
 
+    GiocoController() {
+        this(new Campo());
+    }
+
+    GiocoController(Campo campo) {
+        this.campo = campo;
+    }
     GiocoController(Campo campo, Gioco gioco) {
         this.gioco = gioco;
         this.campo = campo;
+        this.gioco.addMouseListenerButtons(this);
         campo.addObserver(gioco);
         gioco.updateFlagsCounter(campo.getBombsCounter());
+    }
+
+    public JFrame getNewView() {
+        this.gioco = new Gioco(campo.getColumns(), campo.getRows());
+        campo.addObserver(gioco);
+        gioco.updateFlagsCounter(campo.getBombsCounter());
+        this.gioco.addMouseListenerButtons(this);
+        return this.gioco;
+    }
+    protected void disposeOfView() {
+        campo.deleteObserver(gioco);
+        gioco.dispose();
+        gioco = null;
     }
 
     @Override
@@ -67,9 +85,5 @@ public class GiocoController implements MouseListener, Observer {
     @Override
     public void mouseExited(MouseEvent e) {
 
-    }
-
-    @Override
-    public void update(Observable o, Object arg) {
     }
 }
