@@ -4,7 +4,7 @@ import javax.swing.*;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseListener;
 
-public class GiocoController implements MouseListener {
+public class GiocoController implements MouseListener, Controller {
     protected Gioco gioco;
     protected Campo campo;
 
@@ -23,6 +23,7 @@ public class GiocoController implements MouseListener {
         gioco.updateFlagsCounter(campo.getBombsCounter());
     }
 
+    @Override
     public JFrame getNewView() {
         this.gioco = new Gioco(campo.getColumns(), campo.getRows());
         campo.addObserver(gioco);
@@ -30,11 +31,14 @@ public class GiocoController implements MouseListener {
         this.gioco.addMouseListenerButtons(this);
         return this.gioco;
     }
-    protected void disposeOfView() {
+
+    @Override
+    public void disposeOfView() {
         campo.deleteObserver(gioco);
         gioco.dispose();
         gioco = null;
     }
+
 
     @Override
     public void mouseClicked(MouseEvent e) {

@@ -23,10 +23,10 @@ public class MainFrameController extends Observable implements MouseListener {
             mainFrame.dispatchEvent(new WindowEvent(mainFrame, WindowEvent.WINDOW_CLOSING));
         } else if (button == mainFrame.bottone_Multyplayer) {
             setChanged();
-            notifyObservers("Multiplayer");
+            notifyObservers(Window.LobbyList);
         } else if (button == mainFrame.bottone_Singleplayer) {
             setChanged();
-            notifyObservers("Singleplayer");
+            notifyObservers(Window.Game);
         }
     }
 

@@ -9,6 +9,7 @@ import java.util.Observer;
 public class WindowSwitcher extends JFrame implements Observer {
     MainFrameController mainFrameController = new MainFrameController(new MainFrame());
     GiocoController giocoController = new GiocoController();
+    ListaLobbyController listaLobbyController = new ListaLobbyController();
 
     WindowSwitcher() {
         setLocationRelativeTo(null);
@@ -24,17 +25,19 @@ public class WindowSwitcher extends JFrame implements Observer {
         setLocationRelativeTo(null);
     }
 
-    public void switchWindow(String windowName) {
-        switch (windowName) {
-            case "singleplayer": {
-                giocoController.campo.crea(40, 40, 500);
-                switchContentPane(giocoController.getNewView());
-            }
+    public void switchWindow(Window chosenWindow) {
+        if (chosenWindow.equals(Window.Game)) {
+            giocoController.campo.crea(40, 40, 500);
+            switchContentPane(giocoController.getNewView());
+        } else if (chosenWindow.equals(Window.LobbyList)) {
+            switchContentPane(listaLobbyController.getNewView());
         }
+
     }
+
     @Override
     public void update(Observable o, Object arg) {
-        if (!(arg instanceof String)) return;
-        switchWindow(((String) arg).toLowerCase());
+        if (!(arg instanceof Window)) return;
+        switchWindow((Window) arg);
     }
 }
