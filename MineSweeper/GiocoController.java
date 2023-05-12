@@ -42,6 +42,10 @@ public class GiocoController implements MouseListener, Controller {
 
     @Override
     public void mouseClicked(MouseEvent e) {
+    }
+
+    @Override
+    public void mousePressed(MouseEvent e) {
         Gioco.Campominato.Cella bottone = (Gioco.Campominato.Cella) e.getSource();
         int x = bottone.x;
         int y = bottone.y;
@@ -69,11 +73,6 @@ public class GiocoController implements MouseListener, Controller {
             JOptionPane.showMessageDialog(gioco, "HAI VINTO");
             gioco.removeMouseListenerButtons(this);
         }
-    }
-
-    @Override
-    public void mousePressed(MouseEvent e) {
-
     }
 
     @Override

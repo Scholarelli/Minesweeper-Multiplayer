@@ -2,6 +2,7 @@ package MineSweeper;
 
 import javax.swing.*;
 import java.awt.*;
+import java.awt.event.ActionListener;
 import java.awt.event.MouseListener;
 
 public class MainFrame extends JFrame {
@@ -27,10 +28,10 @@ public class MainFrame extends JFrame {
         bottone_Singleplayer.setFont(new Font("Segoe UI", Font.BOLD, 14));
     }
 
-    public void addController(MouseListener mouseListener) {
-        bottone_Singleplayer.addMouseListener(mouseListener);
-        bottone_Multyplayer.addMouseListener(mouseListener);
-        bottone_uscita.addMouseListener(mouseListener);
+    public void addController(ActionListener mouseListener) {
+        bottone_Singleplayer.addActionListener(mouseListener);
+        bottone_Multyplayer.addActionListener(mouseListener);
+        bottone_uscita.addActionListener(mouseListener);
     }
 
     public static void main(String[] args) {

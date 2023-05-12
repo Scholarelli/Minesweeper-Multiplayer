@@ -2,6 +2,7 @@ package MineSweeper;
 
 import javax.swing.*;
 import java.awt.*;
+import java.awt.event.ActionListener;
 import java.awt.event.MouseListener;
 
 public class ListaLobby extends JFrame {
@@ -30,10 +31,10 @@ public class ListaLobby extends JFrame {
 
     }
 
-    public void addController(MouseListener controller) {
-        bottoneIndietro.addMouseListener(controller);
-        bottoneLobby.addMouseListener(controller);
-        bottoneServer.addMouseListener(controller);
+    public void addController(ActionListener controller) {
+        bottoneIndietro.addActionListener(controller);
+        bottoneLobby.addActionListener(controller);
+        bottoneServer.addActionListener(controller);
     }
 
     public static void main(String[] args) {

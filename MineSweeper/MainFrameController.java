@@ -1,12 +1,10 @@
 package MineSweeper;
 
 import javax.swing.*;
-import java.awt.event.MouseEvent;
-import java.awt.event.MouseListener;
-import java.awt.event.WindowEvent;
+import java.awt.event.*;
 import java.util.Observable;
 
-public class MainFrameController extends Observable implements MouseListener, Controller {
+public class MainFrameController extends Observable implements ActionListener, Controller {
     protected MainFrame mainFrame;
     MainFrameController() {
 
@@ -15,8 +13,9 @@ public class MainFrameController extends Observable implements MouseListener, Co
         this.mainFrame = mainFrame;
         mainFrame.addController(this);
     }
+
     @Override
-    public void mouseClicked(MouseEvent e) {
+    public void actionPerformed(ActionEvent e) {
         JButton clickedButton = (JButton) e.getSource();
         handleClick(clickedButton);
     }
@@ -31,26 +30,6 @@ public class MainFrameController extends Observable implements MouseListener, Co
             setChanged();
             notifyObservers(Window.Game);
         }
-    }
-
-    @Override
-    public void mousePressed(MouseEvent e) {
-
-    }
-
-    @Override
-    public void mouseReleased(MouseEvent e) {
-
-    }
-
-    @Override
-    public void mouseEntered(MouseEvent e) {
-
-    }
-
-    @Override
-    public void mouseExited(MouseEvent e) {
-
     }
 
     @Override
