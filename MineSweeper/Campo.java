@@ -73,12 +73,7 @@ public class Campo extends Observable {
                     if (!(offsetY + y < 0 || offsetY + y >= rows) && // Controlliamo che l'y non sfori
                             !(offsetX + x < 0 || offsetX + x >= columns) && // Controlliamo che l'x non sfori
                             field[offsetY + y][offsetX + x].contatore != -1) // Evitiamo d'incrementare il contatore di una bomba
-                    {
                         field[offsetY + y][offsetX + x].contatore++;
-                        toString();
-                        System.out.printf("Bomb: %d,%d", bomb.x, bomb.y);
-                        System.out.println();
-                    }
 
         }
     }
@@ -86,6 +81,7 @@ public class Campo extends Observable {
     private void setValore(int x, int y, int valore) {
         field[y][x].contatore = valore;
     }
+
     public int getValore(int x, int y) {
         return field[y][x].contatore;
     }
@@ -107,7 +103,7 @@ public class Campo extends Observable {
         if (cella.statoCella == StatoCella.Bandiera) {
             bombsCounter++;
             cella.statoCella = StatoCella.Coperta;
-        } else if(cella.statoCella == StatoCella.Coperta) {
+        } else if (cella.statoCella == StatoCella.Coperta) {
             if (bombsCounter == 0) return;
             bombsCounter--;
             cella.statoCella = StatoCella.Bandiera;
@@ -185,7 +181,7 @@ public class Campo extends Observable {
     public String toString() {
         for (Cella[] celle : field) {
             for (Cella cella : celle) {
-                if(cella.getValue() != -1) System.out.printf(" %s ", cella.getTestuale());
+                if (cella.getValue() != -1) System.out.printf(" %s ", cella.getTestuale());
                 else System.out.printf("%s ", cella.getTestuale());
             }
             System.out.println();
