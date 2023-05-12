@@ -2,20 +2,19 @@ package MineSweeper;
 
 import javax.swing.*;
 import java.awt.*;
+import java.awt.event.MouseListener;
 
 public class ListaLobby extends JFrame {
     private JList listaLobby;
     private JPanel panel1;
-    private JButton bottoneLobby;
-    private JButton bottoneServer;
-    private JButton bottoneIndietro;
+    protected JButton bottoneLobby, bottoneServer;
+    protected JButton bottoneIndietro;
 
     public ListaLobby() {
         setTitle("Mine Sweeper");
         setLocationRelativeTo(null); // quando apre la finestra la genera al centro
         setContentPane(panel1);
         setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE); // ritorna alla finestra quando chiudi
-        setVisible(true); // rende la finestra visibile
         panel1.setVisible(true);
         panel1.setBackground(new Color(154, 154, 154));
         listaLobby.setBackground(new Color(210, 210, 210));
@@ -31,6 +30,12 @@ public class ListaLobby extends JFrame {
 
     }
 
+    public void addController(MouseListener controller) {
+        bottoneIndietro.addMouseListener(controller);
+        bottoneLobby.addMouseListener(controller);
+        bottoneServer.addMouseListener(controller);
+    }
+
     public static void main(String[] args) {
 
 
@@ -40,5 +45,3 @@ public class ListaLobby extends JFrame {
     }
 
 }
-
-

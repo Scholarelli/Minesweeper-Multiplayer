@@ -27,7 +27,7 @@ public class MainFrame extends JFrame {
         bottone_Singleplayer.setFont(new Font("Segoe UI", Font.BOLD, 14));
     }
 
-    public void addMouseListener(MouseListener mouseListener) {
+    public void addController(MouseListener mouseListener) {
         bottone_Singleplayer.addMouseListener(mouseListener);
         bottone_Multyplayer.addMouseListener(mouseListener);
         bottone_uscita.addMouseListener(mouseListener);

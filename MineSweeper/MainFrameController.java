@@ -6,11 +6,14 @@ import java.awt.event.MouseListener;
 import java.awt.event.WindowEvent;
 import java.util.Observable;
 
-public class MainFrameController extends Observable implements MouseListener {
+public class MainFrameController extends Observable implements MouseListener, Controller {
     protected MainFrame mainFrame;
+    MainFrameController() {
+
+    }
     MainFrameController(MainFrame mainFrame) {
         this.mainFrame = mainFrame;
-        mainFrame.addMouseListener(this);
+        mainFrame.addController(this);
     }
     @Override
     public void mouseClicked(MouseEvent e) {
@@ -48,5 +51,18 @@ public class MainFrameController extends Observable implements MouseListener {
     @Override
     public void mouseExited(MouseEvent e) {
 
+    }
+
+    @Override
+    public JFrame getNewView() {
+        this.mainFrame = new MainFrame();
+        this.mainFrame.addController(this);
+        return this.mainFrame;
+    }
+
+    @Override
+    public void disposeOfView() {
+        this.mainFrame.dispose();
+        this.mainFrame = null;
     }
 }
