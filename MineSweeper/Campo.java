@@ -52,7 +52,7 @@ public class Campo extends Observable {
             int y = (int) (Math.random() * rows);
 
             // Controlla se la cella è vuota (non già occupata da una mina)
-            if (field[y][x].contatore != -1 || field[y][x].statoCella != StatoCella.Scoperta) {
+            if (field[y][x].contatore != -1 && field[y][x].statoCella != StatoCella.Scoperta) {
                 // Se la cella è vuota, posiziona una mina e incrementa il contatore
                 setValore(x, y, -1);
                 this.bombs.add(field[y][x]);
@@ -66,13 +66,20 @@ public class Campo extends Observable {
             int x = bomb.x;
             int y = bomb.y;
 
+            rivelaTutto();
             // Iteriamo da x -1, y-1 a x + 1, y +1 per toccare tutti i vicini
             for (int offsetX = -1; offsetX < 2; offsetX++)
                 for (int offsetY = -1; offsetY < 2; offsetY++)
                     if (!(offsetY + y < 0 || offsetY + y >= rows) && // Controlliamo che l'y non sfori
                             !(offsetX + x < 0 || offsetX + x >= columns) && // Controlliamo che l'x non sfori
                             field[offsetY + y][offsetX + x].contatore != -1) // Evitiamo d'incrementare il contatore di una bomba
+                    {
                         field[offsetY + y][offsetX + x].contatore++;
+                        toString();
+                        System.out.printf("Bomb: %d,%d", bomb.x, bomb.y);
+                        System.out.println();
+                    }
+
         }
     }
 
@@ -125,6 +132,7 @@ public class Campo extends Observable {
                 rivela(i, j);
             }
         }
+        notifyObservers();
     }
 
     public void rivelaVuoti(int x, int y) {
@@ -171,5 +179,17 @@ public class Campo extends Observable {
 
     public int getColumns() {
         return columns;
+    }
+
+    @Override
+    public String toString() {
+        for (Cella[] celle : field) {
+            for (Cella cella : celle) {
+                if(cella.getValue() != -1) System.out.printf(" %s ", cella.getTestuale());
+                else System.out.printf("%s ", cella.getTestuale());
+            }
+            System.out.println();
+        }
+        return "";
     }
 }

@@ -25,9 +25,9 @@ public class WindowSwitcher extends JFrame implements Observer {
         currentController = controller;
         setVisible(false);
         setContentPane(controller.getNewView().getContentPane());
-        setVisible(true);
         pack();
         setLocationRelativeTo(null);
+        setVisible(true);
     }
 
     public void switchWindow(Window chosenWindow) {

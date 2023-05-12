@@ -60,13 +60,14 @@ public class GiocoController implements MouseListener, Controller {
                 gioco.updateFlagsCounter(campo.getBombsCounter());
             }
         } else if (SwingUtilities.isRightMouseButton(e)) {
-            if (statoCella == StatoCella.Coperta) {
+            if (statoCella != StatoCella.Scoperta) {
                 campo.toggleBandiera(x, y);
                 campo.notifyObservers();
+                gioco.updateFlagsCounter(campo.getBombsCounter());
             }
         }
         if (campo.hasLost()) {
-            JOptionPane.showMessageDialog(gioco, "HAI PERSO");
+            SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(gioco, "HAI PERSO"));
             gioco.removeMouseListenerButtons(this);
             campo.rivelaTutto();
         } else if (campo.hasWon()) {

@@ -21,13 +21,12 @@ public class MainFrameController extends Observable implements ActionListener, C
     }
 
     public void handleClick(JButton button) {
+        setChanged();
         if(button == mainFrame.bottone_uscita) {
             mainFrame.dispatchEvent(new WindowEvent(mainFrame, WindowEvent.WINDOW_CLOSING));
         } else if (button == mainFrame.bottone_Multyplayer) {
-            setChanged();
             notifyObservers(Window.LobbyList);
         } else if (button == mainFrame.bottone_Singleplayer) {
-            setChanged();
             notifyObservers(Window.Game);
         }
     }
