@@ -64,12 +64,10 @@ public class Gioco extends JFrame implements Observer {
 
 
         gamePanel = new Campominato(x, y);
-        gamePanel.setBackground(Color.BLACK);
         panel1.add(gamePanel, constraints);
         setContentPane(panel1);
 
         panel1.setBorder(new EmptyBorder(0, 5, 5, 5)); // margini laterali griglia
-
 
     }
 
@@ -78,7 +76,7 @@ public class Gioco extends JFrame implements Observer {
     }
 
 
-    public class Campominato extends JPanel {
+    public static class Campominato extends JPanel {
         int larghezza;
         int lunghezza;
         Cella[][] CampoMinato;

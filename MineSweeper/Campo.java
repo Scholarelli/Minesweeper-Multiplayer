@@ -1,16 +1,15 @@
 package MineSweeper;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.Observable;
 
 public class Campo extends Observable {
     private int rows; // numero di righe del campo minato
     private int columns; // numero di colonne del campo minato
     public Cella[][] field; // rappresentazione del campo minato
-    private ArrayList<Cella> changeList = new ArrayList<>();
+    final private ArrayList<Cella> changeList = new ArrayList<>();
     private int bombsCounter = 0;
-    private ArrayList<Cella> bombs = new ArrayList<>();
+    final private ArrayList<Cella> bombs = new ArrayList<>();
     private int hasWonCondition; // contatore di tutte le celle da scoprire, se 0 significa che hai vinto
     private boolean lost = false;
 
@@ -66,7 +65,6 @@ public class Campo extends Observable {
             int x = bomb.x;
             int y = bomb.y;
 
-            rivelaTutto();
             // Iteriamo da x -1, y-1 a x + 1, y +1 per toccare tutti i vicini
             for (int offsetX = -1; offsetX < 2; offsetX++)
                 for (int offsetY = -1; offsetY < 2; offsetY++)

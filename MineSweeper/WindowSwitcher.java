@@ -1,9 +1,6 @@
 package MineSweeper;
 
 import javax.swing.*;
-import java.beans.PropertyChangeEvent;
-import java.beans.PropertyChangeListener;
-import java.nio.channels.SocketChannel;
 import java.util.Observable;
 import java.util.Observer;
 
@@ -33,8 +30,11 @@ public class WindowSwitcher extends JFrame implements Observer {
     public void switchWindow(Window chosenWindow) {
         switch (chosenWindow) {
             case Game:
-                giocoController.campo.crea(40, 40, 500);
-                switchContentPane(giocoController);
+                ParametriCampo parametriCampo = ParametriCampo.getDialog();
+                if (parametriCampo != null) {
+                    giocoController.campo.crea(parametriCampo.rows, parametriCampo.columns, parametriCampo.bombs);
+                    switchContentPane(giocoController);
+                }
                 break;
             case LobbyList:
                 switchContentPane(listaLobbyController);

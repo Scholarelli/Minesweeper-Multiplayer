@@ -3,7 +3,6 @@ package MineSweeper;
 import javax.swing.*;
 import java.awt.*;
 import java.awt.event.ActionListener;
-import java.awt.event.MouseListener;
 
 public class ListaLobby extends JFrame {
     private JList listaLobby;
