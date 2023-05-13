@@ -12,7 +12,7 @@ public class Gioco extends JFrame implements Observer {
 
 
     private JPanel panel1;
-    private Campominato gamePanel;
+    private CampoMinato gamePanel;
     private JLabel timerLabel;
     private JLabel statusPartita;
     private JLabel contatoreFlag;
@@ -63,7 +63,7 @@ public class Gioco extends JFrame implements Observer {
         constraints.ipady = 0;
 
 
-        gamePanel = new Campominato(x, y);
+        gamePanel = new CampoMinato(x, y);
         panel1.add(gamePanel, constraints);
         setContentPane(panel1);
 
@@ -76,44 +76,44 @@ public class Gioco extends JFrame implements Observer {
     }
 
 
-    public static class Campominato extends JPanel {
+    public static class CampoMinato extends JPanel {
         int larghezza;
-        int lunghezza;
+        int altezza;
         Cella[][] CampoMinato;
 
-        public Campominato(int larghezza, int lunghezza) { // costruttore
+        public CampoMinato(int larghezza, int altezza) { // costruttore
             super();
             this.larghezza = larghezza;
-            this.lunghezza = lunghezza;
-            CampoMinato = new Cella[lunghezza][larghezza]; // gli passo i parametri
-            setLayout(new GridLayout(lunghezza, larghezza));
-            for (int i = 0; i < larghezza; i++) {
-                for (int j = 0; j < lunghezza; j++) {
-                    CampoMinato[j][i] = new Cella("x", j, i);
-                    add(CampoMinato[j][i]);
+            this.altezza = altezza;
+            CampoMinato = new Cella[altezza][larghezza]; // gli passo i parametri
+            setLayout(new GridLayout(altezza, larghezza));
+            for (int i = 0; i < altezza; i++) {
+                for (int j = 0; j < larghezza; j++) {
+                    CampoMinato[i][j] = new Cella("x", j, i);
+                    add(CampoMinato[i][j]);
                 }
             }
             setVisible(true);
         }
 
-        public Campominato(Campominato x) {
+        public CampoMinato(Gioco.CampoMinato x) {
             this.larghezza = x.larghezza;
-            this.lunghezza = x.lunghezza;
-            CampoMinato = new Cella[lunghezza][larghezza]; // gli passo i parametri
-            setLayout(new GridLayout(lunghezza, larghezza));
-            for (int i = 0; i < larghezza; i++) {
-                for (int j = 0; j < lunghezza; j++) {
-                    CampoMinato[j][i] = new Cella(x.getCella(j, i));
-                    add(CampoMinato[j][i]);
+            this.altezza = x.altezza;
+            CampoMinato = new Cella[altezza][larghezza]; // gli passo i parametri
+            setLayout(new GridLayout(altezza, larghezza));
+            for (int i = 0; i < altezza; i++) {
+                for (int j = 0; j < larghezza; j++) {
+                    CampoMinato[i][j] = new Cella(x.getCella(j, i));
+                    add(CampoMinato[i][j]);
                 }
             }
             setVisible(true);
         }
 
         public ArrayList<Cella> getButtons() {
-            ArrayList<Cella> celle = new ArrayList<>(larghezza * lunghezza);
-            for (int i = 0; i < larghezza; i++) {
-                for (int j = 0; j < lunghezza; j++) {
+            ArrayList<Cella> celle = new ArrayList<>(larghezza * altezza);
+            for (int i = 0; i < altezza; i++) {
+                for (int j = 0; j < larghezza; j++) {
                     celle.add(CampoMinato[i][j]);
                 }
             }
@@ -121,11 +121,11 @@ public class Gioco extends JFrame implements Observer {
         }
 
         public Cella getCella(int x, int y) {
-            return CampoMinato[x][y];
+            return CampoMinato[y][x];
         }
 
         public void updateCella(int x, int y, String valore) {
-            Cella cella = CampoMinato[x][y];
+            Cella cella = CampoMinato[y][x];
             cella.setText(valore);
             switch (valore) {
                 case "B":
@@ -159,7 +159,7 @@ public class Gioco extends JFrame implements Observer {
             }
         }
 
-        Campominato() {
+        CampoMinato() {
             super();
         }
 
@@ -177,7 +177,7 @@ public class Gioco extends JFrame implements Observer {
     }
 
     private void updateCelle(ArrayList<Cella> celle) {
-        Campominato nuovoCampodiGioco = new Campominato(gamePanel);
+        CampoMinato nuovoCampodiGioco = new CampoMinato(gamePanel);
         for (Cella cella : celle) {
             nuovoCampodiGioco.updateCella(cella.x, cella.y, cella.getTestuale());
         }
@@ -185,13 +185,13 @@ public class Gioco extends JFrame implements Observer {
     }
 
     public void addMouseListenerButtons(MouseListener actionListener) {
-        for (Campominato.Cella button : gamePanel.getButtons()) {
+        for (CampoMinato.Cella button : gamePanel.getButtons()) {
             button.addMouseListener(actionListener);
         }
     }
 
     public void removeMouseListenerButtons(MouseListener actionListener) {
-        for (Campominato.Cella button : gamePanel.getButtons()) {
+        for (CampoMinato.Cella button : gamePanel.getButtons()) {
             button.removeMouseListener(actionListener);
         }
     }

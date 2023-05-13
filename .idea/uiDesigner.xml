@@ -121,7 +121,7 @@
       </item>
     </group>
     <group name="Custom">
-      <item class="MineSweeper.Gioco$Campominato" icon="/com/intellij/uiDesigner/icons/panel.svg" removable="true" auto-create-binding="true" can-attach-label="false" is-container="true">
+      <item class="MineSweeper.Gioco$CampoMinato" icon="/com/intellij/uiDesigner/icons/panel.svg" removable="true" auto-create-binding="true" can-attach-label="false" is-container="true">
         <default-constraints vsize-policy="3" hsize-policy="3" anchor="0" fill="0" />
       </item>
     </group>

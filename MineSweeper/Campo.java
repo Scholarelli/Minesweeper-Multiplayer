@@ -121,9 +121,9 @@ public class Campo extends Observable {
     }
 
     public void rivelaTutto() {
-        for (int i = 0; i < rows; i++) {
-            for (int j = 0; j < columns; j++) {
-                rivela(i, j);
+        for (int y = 0; y < rows; y++) {
+            for (int x = 0; x < columns; x++) {
+                rivela(x, y);
             }
         }
         notifyObservers();
@@ -138,19 +138,17 @@ public class Campo extends Observable {
         setChanged();
         changeList.add(field[y][x]);
         if (getValore(x, y) != 0) return;
-        rivelaVuoti(x + 1, y);
-        rivelaVuoti(x - 1, y);
-        rivelaVuoti(x, y - 1);
-        rivelaVuoti(x, y + 1);
+        for (int offsetX = -1; offsetX < 2; offsetX++)
+            for (int offsetY = -1; offsetY < 2; offsetY++)
+                rivelaVuoti(x + offsetX, y + offsetY);
     }
 
     public void rivelaAdiacenti(int x, int y) {
         int valore = rivela(x, y);
         if (valore != 0) return;
-        rivelaVuoti(x + 1, y);
-        rivelaVuoti(x - 1, y);
-        rivelaVuoti(x, y - 1);
-        rivelaVuoti(x, y + 1);
+        for (int offsetX = -1; offsetX < 2; offsetX++)
+            for (int offsetY = -1; offsetY < 2; offsetY++)
+                rivelaVuoti(x + offsetX, y + offsetY);
     }
 
     public boolean hasWon() {

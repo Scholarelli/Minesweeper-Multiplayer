@@ -20,6 +20,17 @@ public class ServerCommunicator {
         this(new InetSocketAddress(ipAddress, port));
     }
 
+    public void changeIP(InetSocketAddress newIP) throws IOException {
+        serverAddress = newIP;
+        socketChannel.close();
+        socketChannel.connect(serverAddress);
+        buffer.clear();
+
+    }
+
+    public void changeIP(String IPAddress, int port) throws IOException {
+        changeIP(new InetSocketAddress(IPAddress, port));
+    }
 
     public static void main(String[] args) {
 
