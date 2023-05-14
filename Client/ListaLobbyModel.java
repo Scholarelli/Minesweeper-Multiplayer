@@ -1,4 +1,4 @@
-package MineSweeper;
+package Client;
 
 public class ListaLobbyModel {
 }

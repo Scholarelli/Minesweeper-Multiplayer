@@ -2,7 +2,7 @@
   <artifact type="jar" name="MineSweeper-Multiplayer:jar">
     <output-path>$PROJECT_DIR$/out/artifacts/MineSweeper_Multiplayer_jar</output-path>
     <root id="archive" name="MineSweeper-Multiplayer.jar">
-      <element id="module-output" name="MineSweeper-Multiplayer" />
+      <element id="module-output" name="Client" />
     </root>
   </artifact>
 </component>

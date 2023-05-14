@@ -1,4 +1,4 @@
-package MineSweeper;
+package Client;
 
 public enum Window {
     Menu,

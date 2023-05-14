@@ -1,4 +1,4 @@
-package MineSweeper;
+package Client;
 
 enum StatoCella {
     Bandiera,

@@ -1,4 +1,4 @@
-package MineSweeper;
+package Client;
 
 import java.util.ArrayList;
 import java.util.Observable;
