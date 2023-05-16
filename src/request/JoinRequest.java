@@ -1,24 +1,38 @@
 package request;
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
-import java.net.InetAddress;
 import java.util.Optional;
 
 public class JoinRequest extends Request {
-    Optional<String> password;
+    @JsonProperty("password")
+    String password;
 
     public JoinRequest(
             @JsonProperty("sender_lobby") String lobbyName){
-        super(lobbyName);
-        type = Type.JOIN;
-        password = Optional.empty();
+        this(lobbyName, null);
     }
 
+    @JsonCreator
     public JoinRequest(
             @JsonProperty("sender_lobby") String lobbyName,
-            String password) {
+            @JsonProperty("password") String password) {
         super(lobbyName);
-        type = Type.JOIN;
-        this.password = Optional.ofNullable(password);
+        this.password = password;
+        requestType = RequestType.JOIN;
+    }
+
+    public JoinRequest() {
+        super();
+        requestType = RequestType.JOIN;
+    }
+
+    public String getPassword() {
+        return password;
+    }
+
+    public void setPassword(String password) {
+        this.password = password;
     }
 }

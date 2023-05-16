@@ -3,11 +3,13 @@ import java.net.InetAddress;
 import java.util.Optional;
 
 public class SyncRequest extends Request {
-    Optional<String[][]> field;
-    Optional<String> gameStatus;
+    String[][] field;
+    String gameStatus;
 
-    public SyncRequest(String lobbyName, InetAddress address) {
-        super(lobbyName, address);
-        type = Type.SYNC;
+    public SyncRequest(String lobbyName) {
+        super(lobbyName);
+        field = null;
+        gameStatus = null;
+        requestType = RequestType.SYNC;
     }
 }

@@ -6,30 +6,36 @@ import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 
 import java.net.InetAddress;
 
-enum Type {
-    CREATE,
-    GETLOBBY,
-    JOIN,
-    KICK,
-    LEAVE,
-    SYNC,
-}
-@JsonPropertyOrder({"type", "sender_address", "sender_lobby"})
-public abstract class Request {
-    public Type type;
-    @JsonIgnore
-    public InetAddress senderAddress;
+@JsonPropertyOrder({"type", "request_type", "sender_lobby"})
+public abstract class Request extends Message {
+    @JsonProperty("request_type")
+    public RequestType requestType;
     @JsonProperty("sender_lobby")
     public String lobbyName;
 
-    public void setAddress(InetAddress address) {
-        this.senderAddress = address;
+
+    Request() {
+        this(null);
     }
-    Request(String lobbyName) {
+
+    Request(@JsonProperty("lobby_name") String lobbyName) {
+        type = MessageType.REQUEST;
         this.lobbyName = lobbyName;
     }
-    Request(String lobbyName, InetAddress address) {
+
+    public RequestType getRequestType() {
+        return requestType;
+    }
+
+    public void setRequestType(RequestType requestType) {
+        this.requestType = requestType;
+    }
+
+    public String getLobbyName() {
+        return lobbyName;
+    }
+
+    public void setLobbyName(String lobbyName) {
         this.lobbyName = lobbyName;
-        this.senderAddress = address;
     }
 }
