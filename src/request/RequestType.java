@@ -1,7 +1,5 @@
 package request;
 
-import com.fasterxml.jackson.annotation.JsonFormat;
-
 public enum RequestType {
     CREATE("create"),
     GETLOBBY("getlobby"),

@@ -1,6 +1,4 @@
 package request;
-import java.net.InetAddress;
-import java.util.Optional;
 
 public class SyncRequest extends Request {
     String[][] field;

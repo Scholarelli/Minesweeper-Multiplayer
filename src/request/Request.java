@@ -1,10 +1,7 @@
 package request;
 
-import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonPropertyOrder;
-
-import java.net.InetAddress;
 
 @JsonPropertyOrder({"type", "request_type", "sender_lobby"})
 public abstract class Request extends Message {
