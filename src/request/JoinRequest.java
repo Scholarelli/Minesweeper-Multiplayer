@@ -4,7 +4,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 
 public class JoinRequest extends Request {
     @JsonProperty("password")
-    String password;
+    public String password;
 
     public JoinRequest(
             @JsonProperty("sender_lobby") String lobbyName){
