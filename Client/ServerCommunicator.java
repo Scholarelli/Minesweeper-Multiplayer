@@ -2,35 +2,52 @@ package Client;
 
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.json.JsonMapper;
 import request.*;
 
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.ByteBuffer;
+import java.nio.channels.ClosedChannelException;
 import java.nio.channels.SocketChannel;
+import java.util.ArrayList;
+import java.util.List;
 
 public class ServerCommunicator {
     InetSocketAddress serverAddress;
     SocketChannel socketChannel;
-    ByteBuffer buffer;
     JsonMapper objectMapper = new JsonMapper();
 
-    ServerCommunicator(InetSocketAddress socketAddress) throws IOException {
-        this.serverAddress = socketAddress;
-        this.socketChannel = SocketChannel.open(this.serverAddress);
-        buffer = ByteBuffer.allocate(4096);
+    ServerCommunicator() {
     }
-    ServerCommunicator(String ipAddress, int port) throws IOException {
+    ServerCommunicator(InetSocketAddress socketAddress) {
+        this.serverAddress = socketAddress;
+    }
+    ServerCommunicator(String ipAddress, int port) {
         this(new InetSocketAddress(ipAddress, port));
     }
 
-    public void changeIP(InetSocketAddress newIP) throws IOException {
+    public void connect(InetSocketAddress socketAddress) throws IOException {
+        this.serverAddress = socketAddress;
+        this.socketChannel = SocketChannel.open(this.serverAddress);
+    }
+
+    public void connect() throws IOException {
+        this.socketChannel = SocketChannel.open(this.serverAddress);
+    }
+    public void connect(String ipAddress, int port) throws IOException {
+        connect(new InetSocketAddress(ipAddress, port));
+    }
+
+    public void changeIP(String IPAddress, int port) throws IOException, ClosedChannelException {
+        changeIP(new InetSocketAddress(IPAddress, port));
+    }
+
+    public void changeIP(InetSocketAddress newIP) throws IOException, ClosedChannelException {
         serverAddress = newIP;
         socketChannel.close();
         socketChannel.connect(serverAddress);
-        buffer.clear();
-
     }
 
     private static String getString(ByteBuffer buffer) {
@@ -38,15 +55,12 @@ public class ServerCommunicator {
     }
 
     private String sendMessage(byte[] message)  {
-        buffer.put(ByteBuffer.wrap(message));
+        ByteBuffer buffer = ByteBuffer.allocate(4096);
         String response = null;
         try {
-            buffer.flip();
-            socketChannel.write(buffer);
-            buffer.clear();
+            socketChannel.write(ByteBuffer.wrap(message));
             socketChannel.read(buffer);
             response = getString(buffer);
-            System.out.println("response=" + response);
             buffer.clear();
         } catch (IOException e) {
             e.printStackTrace();
@@ -57,19 +71,48 @@ public class ServerCommunicator {
         return sendMessage(message.getBytes());
     }
 
-    public void changeIP(String IPAddress, int port) throws IOException {
-        changeIP(new InetSocketAddress(IPAddress, port));
+
+    private <T> T  getValue(String json, final TypeReference<T> type) throws JsonProcessingException {
+        T parsed = null;
+        try {
+            parsed = objectMapper.readValue(json, type);
+        } catch (JsonProcessingException e) {
+            System.err.printf("Couldn't parse %s %n", json);
+        }
+        return parsed;
     }
 
-    public void createLobby() throws JsonProcessingException {
-        CreateRequest createRequest = new CreateRequest("ciao", serverAddress.getAddress());
-        String jsonRequest = objectMapper.writeValueAsString(createRequest);
-        System.out.println(sendMessage("ciaocome"));
-
+    public void createLobby(String lobbyName, String password) {
+        CreateRequest createRequest = new CreateRequest(lobbyName, password);
+        try {
+            String jsonRequest = objectMapper.writeValueAsString(createRequest);
+            System.out.println(jsonRequest);
+            sendMessage(jsonRequest);
+        } catch (JsonProcessingException e) {
+            throw new RuntimeException(e);
+        }
+    }
+    public void joinLobby(String lobbyName) throws JsonProcessingException {
+        JoinRequest joinRequest = new JoinRequest(lobbyName);
+        String jsonRequest = objectMapper.writeValueAsString(joinRequest);
+        sendMessage(jsonRequest);
     }
 
-    public static void main(String[] args) throws IOException {
-        ServerCommunicator serverCommunicator = new ServerCommunicator("127.0.0.1", 8888);
-        serverCommunicator.createLobby();
+    public ArrayList<String[]> getLobbies() {
+        GetLobbyRequest getLobbyRequest = new GetLobbyRequest();
+        try {
+
+        String jsonRequest = objectMapper.writeValueAsString(getLobbyRequest);
+        // Per deserializzare a liste è necessario usare TypeReference per motivi di Type Erasure
+        ArrayList<String[]> response = getValue(sendMessage(jsonRequest), new TypeReference<ArrayList<String[]>>() {});
+        return response;
+        } catch (JsonProcessingException e) {
+            return null;
+        }
+    }
+
+    public boolean isConnected() {
+        if(socketChannel == null) return false;
+        return socketChannel.isConnected();
     }
 }

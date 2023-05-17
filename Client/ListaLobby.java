@@ -3,12 +3,16 @@ package Client;
 import javax.swing.*;
 import java.awt.*;
 import java.awt.event.ActionListener;
+import java.util.ArrayList;
+import java.util.Observable;
+import java.util.Observer;
 
-public class ListaLobby extends JFrame {
+public class ListaLobby extends JFrame implements Observer {
     private JList listaLobby;
     private JPanel panel1;
     protected JButton bottoneLobby, bottoneServer;
     protected JButton bottoneIndietro;
+    protected JButton bottoneAggiorna;
 
     public ListaLobby() {
         setTitle("Mine Sweeper");
@@ -34,14 +38,20 @@ public class ListaLobby extends JFrame {
         bottoneIndietro.addActionListener(controller);
         bottoneLobby.addActionListener(controller);
         bottoneServer.addActionListener(controller);
+        bottoneAggiorna.addActionListener(controller);
     }
 
-    public static void main(String[] args) {
-
-
-        ListaLobby lobby = new ListaLobby();
-
-
+    @Override
+    public void update(Observable o, Object arg) {
+        if (!(arg instanceof ArrayList)) return;
+        ArrayList<String[]> lobbies = (ArrayList<String[]>)  arg;
+        DefaultListModel<String> listModel = new DefaultListModel<>();
+        for (String[] lobby : lobbies) {
+            StringBuilder lobbyString = new StringBuilder(lobby[0]);
+            if (!(lobby.length == 1 || lobby[1] == null))
+                lobbyString.append(" [PASSWORD]");
+            listModel.addElement(lobbyString.toString());
+        }
+        listaLobby.setModel(listModel);
     }
-
 }

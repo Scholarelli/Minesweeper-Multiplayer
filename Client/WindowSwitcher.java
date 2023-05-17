@@ -8,9 +8,11 @@ public class WindowSwitcher extends JFrame implements Observer {
     Controller currentController;
     MainFrameController mainFrameController = new MainFrameController();
     GiocoController giocoController = new GiocoController();
-    ListaLobbyController listaLobbyController = new ListaLobbyController();
+    ListaLobbyController listaLobbyController;
 
     WindowSwitcher() {
+        ServerCommunicator serverCommunicator = new ServerCommunicator("127.0.0.1", 8888);
+        listaLobbyController = new ListaLobbyController(serverCommunicator);
         setLocationRelativeTo(null);
         mainFrameController.addObserver(this);
         listaLobbyController.addObserver(this);
