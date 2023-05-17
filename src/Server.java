@@ -1,19 +1,18 @@
 import com.fasterxml.jackson.core.JsonParseException;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.json.JsonMapper;
 import request.*;
 
-import javax.swing.tree.TreeNode;
 import java.io.IOException;
+import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.nio.ByteBuffer;
 import java.nio.channels.*;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.Iterator;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 public class Server {
     public ServerSocketChannel serverSocket = ServerSocketChannel.open();
@@ -22,21 +21,21 @@ public class Server {
     HashMap<String, Lobby> lobbies = new HashMap<>();
 
     Server(String address, int port) throws IOException {
+        selector = Selector.open();
+        serverSocket.configureBlocking(false);
+        serverSocket.bind(new InetSocketAddress(address, port));
+        serverSocket.register(selector, SelectionKey.OP_ACCEPT);
     }
 
     Server(int port) throws IOException {
-        new Server("127.0.0.1", port);
+        this("127.0.0.1", port);
     }
 
     Server() throws IOException {
-        new Server("127.0.0.1", 8888);
+        this("127.0.0.1", 8888);
     }
 
     public void run() throws IOException {
-        selector = Selector.open();
-        serverSocket.configureBlocking(false);
-        serverSocket.bind(new InetSocketAddress("127.0.0.1", 8888));
-        serverSocket.register(selector, SelectionKey.OP_ACCEPT);
         while (true) {
             selector.select();
             Set<SelectionKey> selectedKeys = selector.selectedKeys();
@@ -58,42 +57,72 @@ public class Server {
 
     public void reply(SocketChannel client, ServerSocketChannel serverSocket) throws IOException {
         ByteBuffer buffer = ByteBuffer.allocate(4096);
-        if (client.read(buffer) == -1) {
-            client.close(); // Se ritorna -1 significa che il socket è andato
+        try {
+            if (client.read(buffer) == -1) {
+                client.close(); // Se ritorna -1 significa che il socket è andato
+                return;
+            }
+        } catch (IOException e) {
+            System.err.println("Couldn't read from socket");
+            client.close();
             return;
         }
         buffer.flip();
-        String request = new String(buffer.array()).trim();
+        String requestString = new String(buffer.array()).trim();
         JsonNode jsonRequest = null;
         try {
-            jsonRequest = mapper.readTree(request);
+            jsonRequest = mapper.readTree(requestString);
         } catch (JsonParseException e) {
             System.err.println("Couldn't process json");
         }
-        if(jsonRequest == null || jsonRequest.get("type") == null) {
+        if (jsonRequest == null || jsonRequest.get("type") == null) {
             client.write(ByteBuffer.wrap("Invalid request".getBytes()));
             return;
         }
+        Request request = MessageFactory.getRequest(jsonRequest);
+        String response = handleRequest(request, client.socket().getInetAddress());
+        if (response != null)
+            client.write(ByteBuffer.wrap(response.getBytes()));
         else
-            handleRequest(request, jsonRequest);
+            client.write(ByteBuffer.wrap("done".getBytes()));
         buffer.clear();
     }
 
-    private void handleRequest(String jsonString, JsonNode jsonRequest) throws JsonProcessingException {
-        switch (jsonRequest.get("type").asText().toLowerCase()) {
-            case "create":
-                handleCreateRequest(mapper.readValue(jsonString, CreateRequest.class));
-                break;
-            case "join":
-                break;
-            case "leave":
-                break;
+    private String handleRequest(Request request, InetAddress senderAddress) {
+        if (request instanceof CreateRequest) {
+            return handleRequest((CreateRequest) request);
+        } else if (request instanceof JoinRequest) {
+            return handleRequest((JoinRequest) request, senderAddress);
+        } else if (request instanceof GetLobbyRequest) {
+            return handleRequest((GetLobbyRequest) request);
         }
+        return null;
     }
 
-    private void handleCreateRequest(CreateRequest request) {
-        Lobby lobby = new Lobby(request.lobbyName);
+    private String handleRequest(CreateRequest request) {
+        Lobby lobby = new Lobby(request.lobbyName, request.password);
         lobbies.put(request.lobbyName, lobby);
+        return null;
+    }
+
+    private String handleRequest(JoinRequest request, InetAddress senderAddress) {
+        Lobby lobby = lobbies.get(request.lobbyName);
+        lobby.addPlayer(String.format("user%d", lobby.getPlayerCount()), senderAddress);
+        return null;
+    }
+
+    private String handleRequest(GetLobbyRequest getLobbyRequest) {
+        String json = null;
+        try {
+            json = mapper.writeValueAsString(getLobbies());
+        } catch (JsonProcessingException e) {
+            System.err.println("Couldn't process lobbies");
+        }
+        return json;
+    }
+
+    private ArrayList<String[]> getLobbies() {
+        return lobbies.values().stream().map(lobby -> new String[]{lobby.name, lobby.password}).collect(Collectors.toCollection(ArrayList::new));
     }
 
     public static void main(String[] args) throws IOException {

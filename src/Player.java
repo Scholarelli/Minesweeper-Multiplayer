@@ -12,13 +12,13 @@ public class Player {
         this.admin = false;
     }
     Player(String username, String address, int port) {
-        new Player(username, new InetSocketAddress(address, port).getAddress(), false);
+        this(username, new InetSocketAddress(address, port).getAddress(), false);
     }
     Player(String username, InetAddress address) {
-        new Player(username, address, false);
+        this(username, address, false);
     }
     Player(String username, String address, int port, boolean admin) {
-        new Player(username, new InetSocketAddress(address, port).getAddress(), true);
+        this(username, new InetSocketAddress(address, port).getAddress(), true);
     }
 
     public boolean isAdmin() {
