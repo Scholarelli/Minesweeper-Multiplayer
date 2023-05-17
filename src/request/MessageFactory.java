@@ -59,6 +59,9 @@ public class MessageFactory {
             case "getlobby": {
                 return mapper.treeToValue(node, GetLobbyRequest.class);
             }
+            case "getplayers": {
+                return mapper.treeToValue(node, GetPlayersRequest.class);
+            }
             case "leave": {
                 return mapper.treeToValue(node, LeaveRequest.class);
             }

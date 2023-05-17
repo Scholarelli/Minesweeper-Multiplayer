@@ -1,5 +1,6 @@
 package request;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 public abstract class Result extends Message {
@@ -28,5 +29,10 @@ public abstract class Result extends Message {
 
     public void setMessage(String message) {
         this.message = message;
+    }
+
+    @JsonIgnore
+    public boolean isSuccess() {
+        return resultType == ResultType.SUCCESS;
     }
 }

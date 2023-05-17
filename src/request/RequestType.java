@@ -6,7 +6,8 @@ public enum RequestType {
     JOIN("join"),
     KICK("kick"),
     LEAVE("leave"),
-    SYNC("sync");
+    SYNC("sync"),
+    GETPLAYERS("getplayers");
 
 
     RequestType(String name) {

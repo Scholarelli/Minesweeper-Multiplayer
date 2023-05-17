@@ -1,11 +1,11 @@
 package request;
 
 public class Success extends Result {
-    Success() {
+    public Success() {
         super();
         resultType = ResultType.SUCCESS;
     }
-    Success(String message) {
+    public Success(String message) {
         super(message);
         resultType = ResultType.SUCCESS;
     }
