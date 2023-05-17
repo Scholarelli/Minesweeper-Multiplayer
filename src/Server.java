@@ -95,6 +95,8 @@ public class Server {
             return handleRequest((JoinRequest) request, senderAddress);
         } else if (request instanceof GetLobbyRequest) {
             return handleRequest((GetLobbyRequest) request);
+        } else if (request instanceof GetPlayersRequest) {
+            return handleRequest((GetPlayersRequest) request);
         }
         return null;
     }
@@ -107,7 +109,17 @@ public class Server {
 
     private String handleRequest(JoinRequest request, InetAddress senderAddress) {
         Lobby lobby = lobbies.get(request.lobbyName);
-        lobby.addPlayer(String.format("user%d", lobby.getPlayerCount()), senderAddress);
+        try {
+            if (lobby.hasPassword() && request.password.trim().equals(lobby.password.trim()))
+                return mapper.writeValueAsString(new Failure("Password non corrisponde"));
+
+            String playerName = String.format("user%d", lobby.getPlayerCount());
+            lobby.addPlayer(playerName, senderAddress);
+            return mapper.writeValueAsString(new Success(String.format("%s si è unito correttamente", playerName)));
+        } catch (JsonProcessingException e) {
+            System.err.println("Something went horribly wrong");
+            e.printStackTrace();
+        }
         return null;
     }
 
@@ -121,8 +133,30 @@ public class Server {
         return json;
     }
 
+    private String handleRequest(GetPlayersRequest getPlayersRequest) {
+        String json = null;
+        try {
+            ArrayList<String[]> players = getPlayers(getPlayersRequest.lobbyName);
+            if (players == null) json = mapper.writeValueAsString(new Failure("Lobby not found"));
+            else json = mapper.writeValueAsString(players);
+        } catch (JsonProcessingException e) {
+            System.err.println("Couldn't process lobbies");
+        }
+        return json;
+    }
+
     private ArrayList<String[]> getLobbies() {
         return lobbies.values().stream().map(lobby -> new String[]{lobby.name, lobby.password}).collect(Collectors.toCollection(ArrayList::new));
+    }
+
+    private ArrayList<String[]> getPlayers(String lobby) {
+        Lobby chosenLobby = lobbies.get(lobby);
+        if (chosenLobby == null) return null;
+        ArrayList<String[]> players = new ArrayList<>();
+        for (Player player : chosenLobby.players) {
+            players.add(new String[]{player.username, player.address.toString(), (player.admin)? "admin" : null});
+        }
+        return players;
     }
 
     public static void main(String[] args) throws IOException {

@@ -10,10 +10,12 @@ public class Lobby {
     public ArrayList<Player> players = new ArrayList<Player>();
     public boolean isPrivate = false;
     private boolean hasAdmin = false;
+    private int joinedUsers = 0;
 
     Lobby(String name, String password) {
         this.name = name;
         this.password = password;
+        if(this.password != null && this.password.isEmpty()) password = null;
     }
 
     Lobby(String name) {
@@ -30,6 +32,11 @@ public class Lobby {
     }
 
     public int getPlayerCount() {
-        return this.players.size();
+        return this.joinedUsers++;
+    }
+
+
+    public boolean hasPassword() {
+        return password != null;
     }
 }
