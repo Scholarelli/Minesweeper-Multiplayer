@@ -24,27 +24,26 @@
           <text value="Indietro"/>
         </properties>
       </component>
-      <component id="8cd1e" class="javax.swing.JList" binding="listaUtenti">
-        <constraints>
-          <grid row="1" column="0" row-span="1" col-span="3" vsize-policy="6" hsize-policy="2" anchor="0" fill="3" indent="0" use-parent-layout="false">
-            <preferred-size width="300" height="200"/>
-          </grid>
-        </constraints>
-        <properties>
-          <model>
-            <item value="Player 1"/>
-            <item value="Player 2"/>
-            <item value="Player 3"/>
-            <item value="Player 4"/>
-            <item value="Player 5"/>
-          </model>
-        </properties>
-      </component>
       <hspacer id="989cb">
         <constraints>
           <grid row="0" column="1" row-span="1" col-span="1" vsize-policy="1" hsize-policy="6" anchor="0" fill="1" indent="0" use-parent-layout="false"/>
         </constraints>
       </hspacer>
+      <scrollpane id="9e4c4">
+        <constraints>
+          <grid row="1" column="0" row-span="1" col-span="3" vsize-policy="7" hsize-policy="7" anchor="0" fill="3" indent="0" use-parent-layout="false"/>
+        </constraints>
+        <properties/>
+        <border type="none"/>
+        <children>
+          <component id="8cd1e" class="javax.swing.JList" binding="listaUtenti">
+            <constraints/>
+            <properties>
+              <model/>
+            </properties>
+          </component>
+        </children>
+      </scrollpane>
     </children>
   </grid>
 </form>

@@ -1,8 +1,10 @@
 package Client;
 
 import javax.swing.*;
+import javax.swing.event.ListSelectionListener;
 import java.awt.*;
 import java.awt.event.ActionListener;
+import java.awt.event.MouseListener;
 import java.util.ArrayList;
 import java.util.Observable;
 import java.util.Observer;
@@ -13,13 +15,13 @@ public class ListaLobby extends JFrame implements Observer {
     protected JButton bottoneLobby, bottoneServer;
     protected JButton bottoneIndietro;
     protected JButton bottoneAggiorna;
+    private JScrollPane scrollPane;
 
     public ListaLobby() {
         setTitle("Mine Sweeper");
         setLocationRelativeTo(null); // quando apre la finestra la genera al centro
         setContentPane(panel1);
         setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE); // ritorna alla finestra quando chiudi
-        panel1.setVisible(true);
         panel1.setBackground(new Color(154, 154, 154));
         listaLobby.setBackground(new Color(210, 210, 210));
         listaLobby.setBorder(BorderFactory.createLineBorder(Color.BLACK));
@@ -39,6 +41,10 @@ public class ListaLobby extends JFrame implements Observer {
         bottoneLobby.addActionListener(controller);
         bottoneServer.addActionListener(controller);
         bottoneAggiorna.addActionListener(controller);
+    }
+
+    public void addListController(MouseListener controller) {
+        listaLobby.addMouseListener(controller);
     }
 
     @Override

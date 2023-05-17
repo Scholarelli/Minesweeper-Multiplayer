@@ -1,14 +1,18 @@
 package Client;
 
+import request.Result;
+
 import javax.swing.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.awt.event.MouseEvent;
+import java.awt.event.MouseListener;
 import java.io.IOException;
 import java.nio.channels.ClosedChannelException;
 import java.util.ArrayList;
 import java.util.Observable;
 
-public class ListaLobbyController extends Observable implements Controller, ActionListener {
+public class ListaLobbyController extends Observable implements Controller, ActionListener, MouseListener {
     ListaLobby listaLobby;
     ListaLobbyModel model;
     ServerCommunicator server;
@@ -47,6 +51,7 @@ public class ListaLobbyController extends Observable implements Controller, Acti
         this.listaLobby = new ListaLobby();
         this.model = new ListaLobbyModel();
         this.listaLobby.addController(this);
+        this.listaLobby.addListController(this);
         this.model.addObserver(this.listaLobby);
         connect();
         updateLobbies();
@@ -55,17 +60,17 @@ public class ListaLobbyController extends Observable implements Controller, Acti
 
     private void updateLobbies() {
         SwingWorker worker = new SwingWorker() {
+            ArrayList<String[]> lobbies;
             @Override
             public Object doInBackground() throws Exception {
-                ArrayList<String[]> lobbies = server.getLobbies();
-                model.update(lobbies);
+                lobbies = server.getLobbies();
                 return null;
             }
 
             @Override
             protected void done() {
                 super.done();
-                System.out.println("done");
+                model.update(lobbies);
             }
         };
         worker.execute();
@@ -79,7 +84,12 @@ public class ListaLobbyController extends Observable implements Controller, Acti
 
     @Override
     public void actionPerformed(ActionEvent e) {
-        JButton clickedButton = (JButton) e.getSource();
+        if (e.getSource() instanceof JButton) {
+            handleButton((JButton) e.getSource());
+        }
+    }
+
+    public void handleButton(JButton clickedButton) {
         setChanged();
         if (clickedButton == listaLobby.bottoneIndietro) {
             notifyObservers(Window.Menu);
@@ -93,6 +103,7 @@ public class ListaLobbyController extends Observable implements Controller, Acti
             updateLobbies();
         } else if (clickedButton == listaLobby.bottoneServer) {
             String indirizzo = JOptionPane.showInputDialog(this.listaLobby, "Inserisci indirizzo ip");
+            if (indirizzo == null) return;
             int porta = -1;
             if (indirizzo.contains(":")) {
                 String tokens[] = indirizzo.split(":");
@@ -117,5 +128,41 @@ public class ListaLobbyController extends Observable implements Controller, Acti
             }
             connect(indirizzo, porta);
         }
+    }
+
+    @Override
+    public void mouseClicked(MouseEvent e) {
+        JList jList = (JList) e.getSource();
+        if(jList.getSelectedValue() == null) return;
+        int userAnswer = JOptionPane.showConfirmDialog(this.listaLobby, String.format("Vuoi veramente unirti a %s?", jList.getSelectedValue()));
+        if (userAnswer != 0) return; // Se l'utente non ha premuto Sì
+
+        Result result = server.joinLobby((String) jList.getSelectedValue());
+        if (!result.isSuccess()) {
+            JOptionPane.showMessageDialog(this.listaLobby, result.message);
+            return;
+        }
+        setChanged();
+        notifyObservers(Window.Lobby);
+    }
+
+    @Override
+    public void mousePressed(MouseEvent e) {
+
+    }
+
+    @Override
+    public void mouseReleased(MouseEvent e) {
+
+    }
+
+    @Override
+    public void mouseEntered(MouseEvent e) {
+
+    }
+
+    @Override
+    public void mouseExited(MouseEvent e) {
+
     }
 }

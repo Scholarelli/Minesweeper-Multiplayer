@@ -2,12 +2,17 @@ package Client;
 
 import javax.swing.*;
 import java.awt.*;
+import java.awt.event.ActionListener;
+import java.awt.event.MouseListener;
+import java.util.ArrayList;
+import java.util.Observable;
+import java.util.Observer;
 
-public class Lobby extends JFrame {
-    private JList listaUtenti;
+public class Lobby extends JFrame implements Observer {
+    public JList listaUtenti;
     private JPanel panel1;
-    private JButton BottoneInizio;
-    private JButton BottoneIndietro;
+    public JButton BottoneInizio;
+    public JButton BottoneIndietro;
 
 
     public Lobby(){
@@ -17,8 +22,6 @@ public class Lobby extends JFrame {
         setContentPane(panel1);
 
         setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE); // ritorna alla finestra quando chiudi
-        setVisible(true); // rende la finestra visibile
-        panel1.setVisible(true);
         panel1.setBackground(new Color(154, 154, 154));
         listaUtenti.setBackground(new Color(210, 210, 210));
         listaUtenti.setBorder(BorderFactory.createLineBorder(Color.BLACK));
@@ -33,8 +36,26 @@ public class Lobby extends JFrame {
 
         pack();// setta le dimensioni in modo tale che ogni componente si ala suo interno
     }
-    public static void main(String[] args) {
 
-        Lobby utenti= new Lobby();
+    public void addController(ActionListener controller) {
+        BottoneInizio.addActionListener(controller);
+        BottoneIndietro.addActionListener(controller);
+    }
+
+    public void addListController(MouseListener controller) {
+        listaUtenti.addMouseListener(controller);
+    }
+
+    @Override
+    public void update(Observable o, Object arg) {
+        if (!(arg instanceof ArrayList)) return;
+        ArrayList<String[]> players = (ArrayList<String[]>) arg;
+        DefaultListModel<String> listModel = new DefaultListModel<>();
+        for (String[] player : players) {
+            StringBuilder playerString = new StringBuilder(player[0]);
+            if (!(player.length == 2 || player[2] == null))
+                playerString.append(" [ADMIN]");
+            listModel.addElement(playerString.toString());
+        }
     }
 }
