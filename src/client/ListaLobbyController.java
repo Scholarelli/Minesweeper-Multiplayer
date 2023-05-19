@@ -1,7 +1,6 @@
-package Client;
+package client;
 
 import request.Failure;
-import request.JoinRequest;
 import request.Message;
 import request.Result;
 

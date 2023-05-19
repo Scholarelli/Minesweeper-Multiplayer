@@ -1,6 +1,5 @@
-package Client;
+package client;
 
-import request.InitializeFieldRequest;
 import request.Message;
 import request.MessageFactory;
 import request.UpdateCellsRequest;

@@ -1,7 +1,6 @@
-package Client;
+package client;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Observable;
 
 public class LobbyModel extends Observable  {

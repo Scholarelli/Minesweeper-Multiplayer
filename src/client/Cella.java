@@ -1,4 +1,4 @@
-package Client;
+package client;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
