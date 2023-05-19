@@ -5,6 +5,7 @@ import javax.swing.border.EmptyBorder;
 import java.awt.*;
 import java.awt.event.MouseListener;
 import java.util.ArrayList;
+import java.util.Locale;
 import java.util.Observable;
 import java.util.Observer;
 
@@ -133,6 +134,30 @@ public class Gioco extends JFrame implements Observer {
                     break;
                 case "-1":
                     cella.setForeground(Color.RED);
+                    break;
+                case "1":
+                    cella.setForeground(Color.BLACK);
+                    break;
+                case "2":
+                    cella.setForeground(new Color(66, 135, 245)); // LIGHT BLUE
+                    break;
+                case "3":
+                    cella.setForeground(new Color(150, 98, 24));
+                    break;
+                case "4":
+                    cella.setForeground(Color.BLUE);
+                    break;
+                case "5":
+                    cella.setForeground(new Color(126, 0, 2));
+                    break;
+                case "6":
+                    cella.setForeground(new Color(8, 122, 135));
+                    break;
+                case "7":
+                    cella.setForeground(Color.GRAY);
+                    break;
+                case "8":
+                    cella.setForeground(new Color(97, 6, 153));
                     break;
                 default:
                     cella.setForeground(Color.BLACK);
