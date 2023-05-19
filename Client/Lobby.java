@@ -55,7 +55,9 @@ public class Lobby extends JFrame implements Observer {
             StringBuilder playerString = new StringBuilder(player[0]);
             if (!(player.length == 2 || player[2] == null))
                 playerString.append(" [ADMIN]");
+            System.out.println(playerString);
             listModel.addElement(playerString.toString());
         }
+        listaUtenti.setModel(listModel);
     }
 }

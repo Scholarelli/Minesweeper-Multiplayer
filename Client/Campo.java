@@ -1,5 +1,7 @@
 package Client;
 
+import request.InitializeFieldRequest;
+
 import java.util.ArrayList;
 import java.util.Observable;
 
@@ -19,6 +21,28 @@ public class Campo extends Observable {
 
     public Campo(int rows, int columns, int bombs) {
         crea(rows, columns, bombs);
+    }
+
+    public void crea(InitializeFieldRequest request) {
+        this.rows = request.getHeight();
+        this.columns = request.getWidth();
+        bombsCounter = request.getBombs();
+        bombs.clear();
+        bombs.ensureCapacity(bombsCounter);
+        this.lost = false;
+        changeList.clear();
+        hasWonCondition = rows * columns - bombsCounter;
+        Cella[][] field = new Cella[request.field.size()][];
+        for (int i = 0; i < request.field.size(); i++) {
+            Cella[] row = ServerCommunicator.deserializeCells(request.field.get(i)).toArray(new Cella[0]);
+            for (Cella cella : row) {
+                if (cella.isBomb()) {
+                    bombs.add(cella);
+                }
+            }
+            field[i] = row;
+        }
+        this.field = field;
     }
 
     public void crea(int rows, int columns, int bombs) {
@@ -110,6 +134,10 @@ public class Campo extends Observable {
         changeList.add(field[y][x]);
     }
 
+    public void toggleBandiera(Cella cella)  {
+        toggleBandiera(cella.x, cella.y);
+    }
+
     public int rivela(int x, int y) {
         if (getStato(x, y) == StatoCella.Bandiera) return 0;
         field[y][x].rivela();
@@ -139,8 +167,9 @@ public class Campo extends Observable {
         changeList.add(field[y][x]);
         if (getValore(x, y) != 0) return;
         for (int offsetX = -1; offsetX < 2; offsetX++)
-            for (int offsetY = -1; offsetY < 2; offsetY++)
-                rivelaVuoti(x + offsetX, y + offsetY);
+            for (int offsetY = -1; offsetY < 2; offsetY++) {
+                if(offsetY != 0 && offsetX != 0) rivelaVuoti(x + offsetX, y + offsetY);
+            }
     }
 
     public void rivelaAdiacenti(int x, int y) {
@@ -149,6 +178,10 @@ public class Campo extends Observable {
         for (int offsetX = -1; offsetX < 2; offsetX++)
             for (int offsetY = -1; offsetY < 2; offsetY++)
                 rivelaVuoti(x + offsetX, y + offsetY);
+    }
+
+    public void rivelaAdiacenti(Cella cella) {
+        rivelaAdiacenti(cella.x, cella.y);
     }
 
     public boolean hasWon() {
@@ -163,6 +196,10 @@ public class Campo extends Observable {
 
     public int getBombsCounter() {
         return bombsCounter;
+    }
+
+    public int getBombsNum() {
+        return bombs.size();
     }
 
     public int getRows() {

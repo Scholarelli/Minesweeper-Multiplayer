@@ -1,5 +1,11 @@
 package Client;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import request.InitializeFieldRequest;
+import request.Message;
+import request.MessageFactory;
+import request.Success;
+
 import javax.swing.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
@@ -12,27 +18,55 @@ public class LobbyController extends Observable implements Controller, ActionLis
     Lobby lobby;
     LobbyModel model;
     ServerCommunicator server;
+    PlayersListener playersListener;
+
+    class PlayersListener extends SwingWorker {
+        ArrayList<String[]> players;
+
+        PlayersListener() {
+            players = server.getPlayers();
+            if(players != null && model != null) model.update(players);
+        }
+        @Override
+        public Object doInBackground() throws Exception {
+            while (true) {
+                String serverMessage = server.getMessage();
+                if (serverMessage == null) continue;
+                System.out.println(serverMessage);
+                Message message;
+                try {
+                   message = MessageFactory.getMessage(serverMessage);
+                } catch (JsonProcessingException e) {
+                    continue;
+                }
+                if (message instanceof Success) {
+                    Success success = (Success)  message;
+                    if (success.message.equals("admin")) {
+                        server.admin = true;
+                    }
+                    players = server.getPlayers();
+                }
+                else if (message instanceof InitializeFieldRequest) {
+                    setChanged();
+                    server.setInitializeFieldRequest((InitializeFieldRequest) message);
+                    notifyObservers(Window.Game);
+                    return null;
+                }
+                if(model == null) {
+                    return null;
+                }
+                if(players != null) model.update(players);
+            }
+        }
+
+        protected void done() {
+            super.done();
+            System.out.println("PlayerListener says goodbye");
+        }
+    }
 
     LobbyController(ServerCommunicator server) {
         this.server = server;
-    }
-
-    private void updatePlayers() {
-        SwingWorker worker = new SwingWorker() {
-            ArrayList<String[]> players;
-            @Override
-            public Object doInBackground() throws Exception {
-                players = server.getPlayers();
-                return null;
-            }
-
-            @Override
-            protected void done() {
-                super.done();
-                model.update(players);
-            }
-        };
-        worker.execute();
     }
 
     @Override
@@ -42,13 +76,19 @@ public class LobbyController extends Observable implements Controller, ActionLis
         this.lobby.addController(this);
         this.lobby.addListController(this);
         this.model.you = server.username;
+        this.model.addObserver(this.lobby);
+        this.playersListener = new PlayersListener();
+        playersListener.execute();
         return this.lobby;
     }
 
     @Override
     public void disposeOfView() {
         this.lobby.dispose();
+        this.model = null;
         this.lobby = null;
+        this.playersListener.cancel(false);
+        this.playersListener = null;
     }
 
     @Override
@@ -63,6 +103,13 @@ public class LobbyController extends Observable implements Controller, ActionLis
             setChanged();
             server.leaveLobby();
             notifyObservers(Window.Menu);
+        } else if (button == lobby.BottoneInizio) {
+            if(!server.admin) {
+                JOptionPane.showMessageDialog(this.lobby, "Permesso negato");
+                return;
+            }
+            setChanged();
+            notifyObservers(Window.Game);
         }
     }
 

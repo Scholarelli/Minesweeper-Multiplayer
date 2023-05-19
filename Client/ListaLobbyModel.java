@@ -24,4 +24,8 @@ public class ListaLobbyModel extends Observable {
         notifyObservers(lobbies);
     }
 
+    public String getLobbyName(int index) {
+        return listaLobby.get(index);
+    }
+
 }

@@ -1,5 +1,7 @@
 package Client;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
 enum StatoCella {
     Bandiera,
     Scoperta,
@@ -7,10 +9,10 @@ enum StatoCella {
 }
 
 public class Cella {
-    int x;
-    int y;
+    public int x;
+    public int y;
     public int contatore;
-    StatoCella statoCella = StatoCella.Coperta;
+    public StatoCella statoCella = StatoCella.Coperta;
 
     public Cella() {
         contatore = 0;
@@ -29,10 +31,12 @@ public class Cella {
     }
 
 
+    @JsonIgnore
     public int getValue() {
         return contatore;
     }
 
+    @JsonIgnore
     public boolean isBomb() {
         return contatore == -1;
     }
@@ -42,6 +46,7 @@ public class Cella {
         return contatore;
     }
 
+    @JsonIgnore
     public String getTestuale() {
         if (statoCella == StatoCella.Coperta)
             return "X";
@@ -59,5 +64,37 @@ public class Cella {
                 "x = " + x + " y = " + y +
                 ", statoCella = " + statoCella + getTestuale() +
                 '}';
+    }
+
+    public int getX() {
+        return x;
+    }
+
+    public void setX(int x) {
+        this.x = x;
+    }
+
+    public int getY() {
+        return y;
+    }
+
+    public void setY(int y) {
+        this.y = y;
+    }
+
+    public int getContatore() {
+        return contatore;
+    }
+
+    public void setContatore(int contatore) {
+        this.contatore = contatore;
+    }
+
+    public StatoCella getStatoCella() {
+        return statoCella;
+    }
+
+    public void setStatoCella(StatoCella statoCella) {
+        this.statoCella = statoCella;
     }
 }
