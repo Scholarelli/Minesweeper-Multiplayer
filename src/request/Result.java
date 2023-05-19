@@ -9,10 +9,12 @@ public abstract class Result extends Message {
     public String message;
 
     Result() {
-
+        this(null);
     }
     Result(String message) {
+        super();
         this.message = message;
+        this.type = MessageType.RESULT;
     }
 
     public ResultType getResultType() {

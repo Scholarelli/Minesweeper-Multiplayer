@@ -6,7 +6,8 @@ public enum RequestType {
     JOIN("join"),
     KICK("kick"),
     LEAVE("leave"),
-    SYNC("sync"),
+    UPDATECELLS("updatecells"),
+    INITIALIZE("initialize"),
     GETPLAYERS("getplayers");
 
 

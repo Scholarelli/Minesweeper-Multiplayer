@@ -6,7 +6,15 @@ import com.fasterxml.jackson.databind.json.JsonMapper;
 import com.fasterxml.jackson.databind.jsontype.BasicPolymorphicTypeValidator;
 import com.fasterxml.jackson.databind.jsontype.PolymorphicTypeValidator;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+
 public class MessageFactory {
+    public static Message getMessage(String response) throws JsonProcessingException {
+        JsonMapper mapper = new JsonMapper();
+        JsonNode node =  mapper.readTree(response);
+        return getMessage(node);
+    }
     public static Message getMessage(JsonNode node) throws JsonProcessingException {
         String type;
         try {
@@ -68,17 +76,14 @@ public class MessageFactory {
             case "kick": {
                 return mapper.treeToValue(node, KickRequest.class);
             }
-            case "sync": {
-                return mapper.treeToValue(node, SyncRequest.class);
+            case "updatecells": {
+                return mapper.treeToValue(node, UpdateCellsRequest.class);
+            }
+            case "initialize": {
+                return mapper.treeToValue(node, InitializeFieldRequest.class);
             }
             default:
                 return null;
         }
-    }
-
-    public static void main(String[] args) throws JsonProcessingException {
-        PolymorphicTypeValidator ptv = BasicPolymorphicTypeValidator.builder().allowIfSubType("request.Message").build();
-        JsonMapper mapper = new JsonMapper();
-        System.out.println(mapper.writeValueAsString(new GetLobbyRequest()));
     }
 }
