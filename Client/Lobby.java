@@ -34,18 +34,23 @@ public class Lobby extends JFrame implements Observer {
         listaUtenti.setFont(new Font("Segoe UI", Font.BOLD, 16));
 
 
-        pack();// setta le dimensioni in modo tale che ogni componente si ala suo interno
+        pack();
     }
 
     public void addController(ActionListener controller) {
-        BottoneInizio.addActionListener(controller);
+        BottoneInizio.addActionListener(controller);//quando viene  cliccato farà qualcosa
         BottoneIndietro.addActionListener(controller);
     }
 
+
+    //MouseListener= un'interfaccia che definisce metodi per la gestione degli eventi generati da un componente
     public void addListController(MouseListener controller) {
         listaUtenti.addMouseListener(controller);
     }
 
+
+
+    //metodo update= riceve aggiornamenti e aggiorna
     @Override
     public void update(Observable o, Object arg) {
         if (!(arg instanceof ArrayList)) return;

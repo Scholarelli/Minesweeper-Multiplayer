@@ -11,7 +11,8 @@ import java.util.Observer;
 
 public class Gioco extends JFrame implements Observer {
 
-
+    //oggetto = attributi e metodi
+    //jlable= testo non modificabile
     private JPanel panel1;
     private CampoMinato gamePanel;
     private JLabel timerLabel;
@@ -23,10 +24,14 @@ public class Gioco extends JFrame implements Observer {
     Gioco(int x, int y) {
        setTitle("Mine Sweeper");
         setLocationRelativeTo(null); // quando apre la finestra la genera al centro
-        setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE); // ritorna alla finestra quando chiudi
-        panel1 = new JPanel(new GridBagLayout());
+        setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE); // quando si chiude,si chiude il programma
+
+        panel1 = new JPanel(new GridBagLayout());//oggetto jpanel utilizzando costruttore con argomento gridbaglayout
+
+
         panel1.setFont(new Font("Segoe UI", Font.BOLD, 14));
 
+        //GridBagLayout=permette di posizionare i componenti all'interno di un pannello utilizzando un sistema di griglia
         GridBagConstraints constraints = new GridBagConstraints(); // creiamo i constraints che usiamo per decidere in quale cella mettere i componenti
         constraints.gridy = 0;
         constraints.gridx = 0;
@@ -34,6 +39,7 @@ public class Gioco extends JFrame implements Observer {
         constraints.weighty = 0;
         constraints.ipady = 10; // margine griglia jlabel
 
+       //jlable aggiunte al panel1
         contatoreFlag = new JLabel("Flags:");
         panel1.add(contatoreFlag, constraints);
         constraints.gridy = 0;
@@ -50,10 +56,14 @@ public class Gioco extends JFrame implements Observer {
         constraints.weighty = 0;
 
         timerLabel = new JLabel("Time: 0");
+
+        //crea un nuovo oggetto Timer con intervallo da 1000 ms
         new Timer(1000, (e) -> {
-            timer++;
-            timerLabel.setText(String.format("Time: %d", timer));
+            timer++; //ogni 1000ms incrementa
+            timerLabel.setText(String.format("Time: %d", timer));// Aggiorna il testo del timerLabel
         }).start();
+
+
         panel1.add(timerLabel, constraints);
         constraints.gridy = 1;
         constraints.gridx = 0;
@@ -66,14 +76,16 @@ public class Gioco extends JFrame implements Observer {
 
         gamePanel = new CampoMinato(x, y);
         panel1.add(gamePanel, constraints);
-        setContentPane(panel1);
+        setContentPane(panel1); //setta il contenuto della finestra
 
         panel1.setBorder(new EmptyBorder(0, 5, 5, 5)); // margini laterali griglia
 
     }
 
     Gioco() {
-        this(10, 10);
+
+        this(10, 10); // larghezza,lunghezza
+
     }
 
 
@@ -100,19 +112,23 @@ public class Gioco extends JFrame implements Observer {
         public CampoMinato(Gioco.CampoMinato x) {
             this.larghezza = x.larghezza;
             this.altezza = x.altezza;
-            CampoMinato = new Cella[altezza][larghezza]; // gli passo i parametri
-            setLayout(new GridLayout(altezza, larghezza));
-            for (int i = 0; i < altezza; i++) {
+            CampoMinato = new Cella[altezza][larghezza]; // dichiaro matrice. gli passo i parametri
+            setLayout(new GridLayout(altezza, larghezza)); //  impostato il layout
+
+            //creo un loop denrto ad un loop per creare e aggiungere le celle del campo minato al pannello
+        for (int i = 0; i < altezza; i++) {
                 for (int j = 0; j < larghezza; j++) {
-                    CampoMinato[i][j] = new Cella(x.getCella(j, i));
-                    add(CampoMinato[i][j]);
+                    CampoMinato[i][j] = new Cella(x.getCella(j, i)); //istanziato un nuovo oggetto Cella. j ed i sono le coordinate. x = cella coperta
+                    add(CampoMinato[i][j]);//aggiungo la cella al campo minato
                 }
             }
-            setVisible(true);
+            setVisible(true); // rende visibile all'iterno della finestra
         }
 
+
         public ArrayList<Cella> getButtons() {
-            ArrayList<Cella> celle = new ArrayList<>(larghezza * altezza);
+            ArrayList<Cella> celle = new ArrayList<>(larghezza * altezza);//oggetto ArrayList chiamato celle
+
             for (int i = 0; i < altezza; i++) {
                 for (int j = 0; j < larghezza; j++) {
                     celle.add(CampoMinato[i][j]);
@@ -121,13 +137,16 @@ public class Gioco extends JFrame implements Observer {
             return celle;
         }
 
+        // aggiorna una specifica cella del campo minato
         public Cella getCella(int x, int y) {
             return CampoMinato[y][x];
         }
 
         public void updateCella(int x, int y, String valore) {
             Cella cella = CampoMinato[y][x];
-            cella.setText(valore);
+            cella.setText(valore); //Imposta il testo della cella
+
+          //  modificare il colore del testo della cella in base al valore specificato:
             switch (valore) {
                 case "B":
                     cella.setForeground(Color.GREEN);
@@ -190,6 +209,8 @@ public class Gioco extends JFrame implements Observer {
 
     }
 
+
+
     @Override
     public void update(Observable o, Object arg) {
         gamePanel.setVisible(false); // Evitiamo che Java Swing aggiorni il pannello mentre aggiorniamo i bottoni
@@ -208,7 +229,7 @@ public class Gioco extends JFrame implements Observer {
         }
         gamePanel = nuovoCampodiGioco;
     }
-
+ 
     public void addMouseListenerButtons(MouseListener actionListener) {
         for (CampoMinato.Cella button : gamePanel.getButtons()) {
             button.addMouseListener(actionListener);

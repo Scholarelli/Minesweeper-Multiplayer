@@ -20,7 +20,7 @@ public class ListaLobby extends JFrame implements Observer {
     public ListaLobby() {
         setTitle("Mine Sweeper");
         setLocationRelativeTo(null); // quando apre la finestra la genera al centro
-        setContentPane(panel1);
+        setContentPane(panel1); // imposta il contenuto
         setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE); // ritorna alla finestra quando chiudi
         panel1.setBackground(new Color(154, 154, 154));
         listaLobby.setBackground(new Color(210, 210, 210));
@@ -31,13 +31,14 @@ public class ListaLobby extends JFrame implements Observer {
         bottoneServer.setFont(new Font("Segoe UI", Font.BOLD, 14));
         bottoneLobby.setFont(new Font("Segoe UI", Font.BOLD, 14));
         bottoneIndietro.setFont(new Font("Segoe UI", Font.BOLD, 14));
-        pack();// setta le dimensioni in modo tale che ogni componente si ala suo interno
+        bottoneAggiorna.setFont(new Font("Segoe UI", Font.BOLD, 14));
+        pack();
 
 
     }
 
     public void addController(ActionListener controller) {
-        bottoneIndietro.addActionListener(controller);
+        bottoneIndietro.addActionListener(controller); // qunado viene cliccato farà qualcosa
         bottoneLobby.addActionListener(controller);
         bottoneServer.addActionListener(controller);
         bottoneAggiorna.addActionListener(controller);
@@ -47,17 +48,20 @@ public class ListaLobby extends JFrame implements Observer {
         listaLobby.addMouseListener(controller);
     }
 
+
+    //metodo update= riceve aggiornamenti e aggiorna
     @Override
     public void update(Observable o, Object arg) {
-        if (!(arg instanceof ArrayList)) return;
-        ArrayList<String[]> lobbies = (ArrayList<String[]>)  arg;
-        DefaultListModel<String> listModel = new DefaultListModel<>();
+        if (!(arg instanceof ArrayList)) return; //verifica se l'argomento arg è effettivamente un'istanza di ArrayList
+        ArrayList<String[]> lobbies = (ArrayList<String[]>)  arg; // casting
+        DefaultListModel<String> listModel = new DefaultListModel<>(); //classe utilizzata per memorizzare gli elementi di una lista
+
         for (String[] lobby : lobbies) {
-            StringBuilder lobbyString = new StringBuilder(lobby[0]);
+            StringBuilder lobbyString = new StringBuilder(lobby[0]);//oggetto stingbuilder
             if (!(lobby.length == 1 || lobby[1] == null))
                 lobbyString.append(" [PASSWORD]");
-            listModel.addElement(lobbyString.toString());
+            listModel.addElement(lobbyString.toString()); //lobbyString viene convertita in una stringa finale e aggiunta all'oggetto listModel
         }
-        listaLobby.setModel(listModel);
+        listaLobby.setModel(listModel);//nuovo set di elementi della lista.
     }
 }
