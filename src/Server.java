@@ -5,11 +5,12 @@ import com.fasterxml.jackson.databind.json.JsonMapper;
 import request.*;
 
 import java.io.IOException;
-import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.net.SocketAddress;
 import java.nio.ByteBuffer;
 import java.nio.channels.*;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -19,6 +20,7 @@ public class Server {
     Selector selector;
     static final JsonMapper mapper = new JsonMapper();
     HashMap<String, Lobby> lobbies = new HashMap<>();
+    HashMap<InetSocketAddress, Lobby> joinedPlayers = new HashMap<>();
 
     Server(String address, int port) throws IOException {
         selector = Selector.open();
@@ -28,11 +30,11 @@ public class Server {
     }
 
     Server(int port) throws IOException {
-        this("127.0.0.1", port);
+        this("0.0.0.0", port);
     }
 
     Server() throws IOException {
-        this("127.0.0.1", 8888);
+        this("0.0.0.0", 8888);
     }
 
     public void run() throws IOException {
@@ -48,6 +50,10 @@ public class Server {
         }
     }
 
+    private void sendMessage(SocketChannel socketChannel, String message) throws IOException {
+        socketChannel.write(ByteBuffer.wrap(message.getBytes()));
+    }
+
     public void addChannel(Selector selector, ServerSocketChannel serverSocket) throws IOException {
         System.out.println("Added something");
         SocketChannel client = serverSocket.accept();
@@ -55,10 +61,18 @@ public class Server {
         client.register(selector, SelectionKey.OP_READ);
     }
 
+
     public void reply(SocketChannel client, ServerSocketChannel serverSocket) throws IOException {
-        ByteBuffer buffer = ByteBuffer.allocate(4096);
+        ByteBuffer buffer = ByteBuffer.allocate(25000);
         try {
             if (client.read(buffer) == -1) {
+                InetSocketAddress brokenAddress = (InetSocketAddress) client.getRemoteAddress();
+                if (joinedPlayers.containsKey(brokenAddress)) {
+                    Lobby lobby = joinedPlayers.get(brokenAddress);
+                    lobby.removePlayer(brokenAddress);
+                    if (lobby.isEmpty()) lobbies.remove(lobby.name);
+                    joinedPlayers.remove(brokenAddress);
+                }
                 client.close(); // Se ritorna -1 significa che il socket è andato
                 return;
             }
@@ -80,7 +94,7 @@ public class Server {
             return;
         }
         Request request = MessageFactory.getRequest(jsonRequest);
-        String response = handleRequest(request, client.socket().getInetAddress());
+        String response = handleRequest(request, client);
         if (response != null)
             client.write(ByteBuffer.wrap(response.getBytes()));
         else
@@ -88,37 +102,78 @@ public class Server {
         buffer.clear();
     }
 
-    private String handleRequest(Request request, InetAddress senderAddress) {
+    private String handleRequest(Request request, SocketChannel client) throws IOException {
         if (request instanceof CreateRequest) {
             return handleRequest((CreateRequest) request);
         } else if (request instanceof JoinRequest) {
-            return handleRequest((JoinRequest) request, senderAddress);
+            return handleRequest((JoinRequest) request, client);
         } else if (request instanceof GetLobbyRequest) {
             return handleRequest((GetLobbyRequest) request);
         } else if (request instanceof GetPlayersRequest) {
             return handleRequest((GetPlayersRequest) request);
+        } else if (request instanceof LeaveRequest) {
+            return handleRequest((LeaveRequest) request, (InetSocketAddress) client.getRemoteAddress());
+        } else if (request instanceof UpdateCellsRequest) {
+            return handleRequest((UpdateCellsRequest) request, client);
+        } else if (request instanceof InitializeFieldRequest) {
+            return handleRequest((InitializeFieldRequest) request, (InetSocketAddress) client.getRemoteAddress());
         }
         return null;
     }
 
     private String handleRequest(CreateRequest request) {
-        Lobby lobby = new Lobby(request.lobbyName, request.password);
-        lobbies.put(request.lobbyName, lobby);
-        return null;
+        try {
+            if (lobbies.containsKey(request.lobbyName))
+                return mapper.writeValueAsString(new Failure("Lobby già esistente"));
+            Lobby lobby = new Lobby(request.lobbyName, request.password);
+            lobbies.put(request.lobbyName, lobby);
+            return mapper.writeValueAsString(new Success("Lobby creata"));
+        } catch (JsonProcessingException e) {
+            return null;
+        }
     }
 
-    private String handleRequest(JoinRequest request, InetAddress senderAddress) {
+    private void notifyLobby(Lobby lobby) {
+        for (Player player : lobby.players.values()) {
+            SocketChannel socketChannel = player.socket;
+            String response = jsonise(new Success("Lobby has changed"));
+            try {
+                socketChannel.write(ByteBuffer.wrap(response.getBytes()));
+            } catch (IOException e) {
+                System.err.println("What are you doing here");
+            }
+        }
+    }
+
+    private <T> String jsonise(T message) {
+        String response = null;
+        try {
+            response = mapper.writeValueAsString(message);
+        } catch (JsonProcessingException e) {
+            System.err.println("Couldn't json");
+        }
+        return response;
+    }
+
+    private String handleRequest(JoinRequest request, SocketChannel client) {
         Lobby lobby = lobbies.get(request.lobbyName);
         try {
-            if (lobby.hasPassword() && request.password.trim().equals(lobby.password.trim()))
+            if (lobby == null) return mapper.writeValueAsString(new Failure("Impossibile trovare lobby"));
+            if (lobby.password != null && request.password != null &&
+                    lobby.hasPassword() &&
+                    request.password.trim().equals(lobby.password.trim()))
                 return mapper.writeValueAsString(new Failure("Password non corrisponde"));
-
             String playerName = String.format("user%d", lobby.getPlayerCount());
-            lobby.addPlayer(playerName, senderAddress);
+            InetSocketAddress senderAddress = (InetSocketAddress) client.getRemoteAddress();
+            lobby.addPlayer(playerName, senderAddress, client);
+            joinedPlayers.put(senderAddress, lobby);
+            sendToAllOtherPlayers(lobby, mapper.writeValueAsString(new Success("Lobby has changed")), client.getRemoteAddress());
             return mapper.writeValueAsString(new Success(String.format("%s si è unito correttamente", playerName)));
         } catch (JsonProcessingException e) {
             System.err.println("Something went horribly wrong");
             e.printStackTrace();
+        } catch (IOException e) {
+            throw new RuntimeException(e);
         }
         return null;
     }
@@ -145,6 +200,72 @@ public class Server {
         return json;
     }
 
+    private String handleRequest(LeaveRequest request, InetSocketAddress senderAddress) {
+        String json = null;
+        try {
+            Lobby lobby = lobbies.get(request.lobbyName);
+            Player newAdmin = lobby.removePlayer(senderAddress);
+            if (lobby.isEmpty()) lobbies.remove(lobby.name);
+            if (newAdmin != null) {
+                sendMessage(newAdmin.socket, mapper.writeValueAsString("admin"));
+            }
+            notifyLobby(lobby);
+            json = mapper.writeValueAsString(new Success(String.format("Kicked %s", senderAddress.toString())));
+        } catch (JsonProcessingException e) {
+            System.err.println("Something strange happened");
+        } catch (NullPointerException e) {
+            System.err.println("Lobby non esiste");
+        } catch (IOException e) {
+            System.err.println("Couldn't send to new admin");
+        }
+        return json;
+    }
+
+    private String handleRequest(UpdateCellsRequest cellsRequest, SocketChannel socketAddress) throws JsonProcessingException {
+        String json = null;
+        try {
+            Lobby lobby = lobbies.get(cellsRequest.lobbyName);
+            if (lobby == null) return mapper.writeValueAsString(new Failure("Lobby does not exist"));
+            String request = mapper.writeValueAsString(cellsRequest);
+            sendToAllOtherPlayers(lobby, request, socketAddress.getRemoteAddress());
+            json = mapper.writeValueAsString(new Success("Successful synchronization"));
+        } catch (IOException e) {
+
+        }
+        return json;
+    }
+
+    private String handleRequest(InitializeFieldRequest initializeFieldRequest, InetSocketAddress socketAddress) {
+        System.out.println("Initializng");
+        String json = null;
+        try {
+            Lobby lobby = lobbies.get(initializeFieldRequest.lobbyName);
+            if (lobby == null) return mapper.writeValueAsString(new Failure("Lobby does not exist"));
+            initializeFieldRequest.players = lobby.players.values().stream().map(player -> player.username).collect(Collectors.toCollection(ArrayList::new));
+            String request = mapper.writeValueAsString(initializeFieldRequest);
+            sendToAllOtherPlayers(lobby, request, socketAddress);
+            json = mapper.writeValueAsString(new Success("Initialized"));
+        } catch (IOException e) {
+
+        }
+        return json;
+    }
+
+
+    private void sendToAllOtherPlayers(Lobby lobby, String request, SocketAddress socketAddress) {
+        lobby
+                .players
+                .values()
+                .stream()
+                .filter(player -> !player.address.equals(socketAddress))
+                .map(player -> player.socket).forEach(socket -> {
+                    try {
+                        sendMessage(socket, request);
+                    } catch (IOException e) {
+                    }
+                });
+    }
+
     private ArrayList<String[]> getLobbies() {
         return lobbies.values().stream().map(lobby -> new String[]{lobby.name, lobby.password}).collect(Collectors.toCollection(ArrayList::new));
     }
@@ -153,8 +274,8 @@ public class Server {
         Lobby chosenLobby = lobbies.get(lobby);
         if (chosenLobby == null) return null;
         ArrayList<String[]> players = new ArrayList<>();
-        for (Player player : chosenLobby.players) {
-            players.add(new String[]{player.username, player.address.toString(), (player.admin)? "admin" : null});
+        for (Player player : chosenLobby.players.values()) {
+            players.add(new String[]{player.username, player.address.toString(), (player.admin) ? "admin" : null});
         }
         return players;
     }
