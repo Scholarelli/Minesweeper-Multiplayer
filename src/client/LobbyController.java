@@ -1,10 +1,7 @@
 package client;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
-import request.InitializeFieldRequest;
-import request.Message;
-import request.MessageFactory;
-import request.Success;
+import request.*;
 
 import javax.swing.*;
 import java.awt.event.ActionEvent;
@@ -24,19 +21,22 @@ public class LobbyController extends Observable implements Controller, ActionLis
         ArrayList<String[]> players;
 
         PlayersListener() {
-            players = server.getPlayers();
-            if(players != null && model != null) model.update(players);
+            try {
+                players = server.getPlayers();
+                model.update(players);
+            } catch (ServerException e) {
+                System.err.println(e.getMessage());
+            }
         }
         @Override
-        public Object doInBackground() throws Exception {
+        public Object doInBackground() {
             while (true) {
-                String serverMessage = server.getMessage();
-                if (serverMessage == null) continue;
-                System.out.println(serverMessage);
                 Message message;
                 try {
-                   message = MessageFactory.getMessage(serverMessage);
-                } catch (JsonProcessingException e) {
+                    String serverMessage = server.getMessage();
+                    message = MessageFactory.getMessage(serverMessage);
+                } catch (ServerException | JsonProcessingException e) {
+                    System.err.println(e.getMessage());
                     continue;
                 }
                 if (message instanceof Success) {
@@ -44,7 +44,11 @@ public class LobbyController extends Observable implements Controller, ActionLis
                     if (success.message.equals("admin")) {
                         server.admin = true;
                     }
-                    players = server.getPlayers();
+                    try {
+                        players = server.getPlayers();
+                    } catch (ServerException e) {
+                        System.err.println(e.getMessage());
+                    }
                 }
                 else if (message instanceof InitializeFieldRequest) {
                     setChanged();
@@ -100,9 +104,15 @@ public class LobbyController extends Observable implements Controller, ActionLis
 
     public void handleButton(JButton button) {
         if(button == lobby.BottoneIndietro) {
+            try {
+                server.leaveLobby();
+            } catch (ServerException e) {
+                JOptionPane.showMessageDialog(this.lobby, e.getMessage());
+                setChanged();
+                notifyObservers(Window.Menu);
+            }
             setChanged();
-            server.leaveLobby();
-            notifyObservers(Window.Menu);
+            notifyObservers(Window.LobbyList);
         } else if (button == lobby.BottoneInizio) {
             if(!server.admin) {
                 JOptionPane.showMessageDialog(this.lobby, "Permesso negato");

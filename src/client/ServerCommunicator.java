@@ -8,24 +8,25 @@ import request.*;
 
 import java.io.IOException;
 import java.net.InetSocketAddress;
+import java.net.SocketException;
 import java.nio.ByteBuffer;
 import java.nio.channels.ClosedByInterruptException;
-import java.nio.channels.ClosedChannelException;
 import java.nio.channels.SocketChannel;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.stream.Collectors;
 
 public class ServerCommunicator {
-    InetSocketAddress serverAddress;
-    SocketChannel socketChannel;
-    JsonMapper objectMapper = new JsonMapper();
     public String joinedLobby = null;
     public String username = null;
     public boolean admin = false;
+    InetSocketAddress serverAddress;
+    SocketChannel socketChannel;
     private InitializeFieldRequest initializeFieldRequest;
+    private JsonMapper objectMapper = new JsonMapper();
 
     ServerCommunicator() {
+        this(null);
     }
 
     ServerCommunicator(InetSocketAddress socketAddress) {
@@ -36,53 +37,61 @@ public class ServerCommunicator {
         this(new InetSocketAddress(ipAddress, port));
     }
 
-    public void connect(InetSocketAddress socketAddress) throws IOException {
+    public void connect(InetSocketAddress socketAddress) throws ServerException {
         this.serverAddress = socketAddress;
-        this.socketChannel = SocketChannel.open(this.serverAddress);
-        socketChannel.configureBlocking(false);
+        connect();
     }
 
-    public void connect() throws IOException {
-        this.socketChannel = SocketChannel.open(this.serverAddress);
-        socketChannel.configureBlocking(false);
+    public void connect() throws ServerException {
+        try {
+            this.socketChannel = SocketChannel.open(this.serverAddress);
+        } catch (IOException e) {
+            throw new ServerException(e.getMessage());
+        } catch (NullPointerException e) {
+            throw new ServerException("Indirizzo Server non definito");
+        }
     }
 
-    public void connect(String ipAddress, int port) throws IOException {
+    public void connect(String ipAddress, int port) throws ServerException {
         connect(new InetSocketAddress(ipAddress, port));
     }
 
-    public void changeIP(String IPAddress, int port) throws IOException, ClosedChannelException {
+    public void changeIP(String IPAddress, int port) throws ServerException {
         changeIP(new InetSocketAddress(IPAddress, port));
     }
 
-    public void changeIP(InetSocketAddress newIP) throws IOException, ClosedChannelException {
-        serverAddress = newIP;
-        if (socketChannel != null) {
-            socketChannel.close();
+    public void changeIP(InetSocketAddress newIP) throws ServerException {
+        this.serverAddress = newIP;
+        try {
+            if(this.socketChannel != null)
+                this.socketChannel.close();
+        } catch (IOException e) {
+            throw new ServerException("Couldn't close socket");
         }
-        socketChannel = SocketChannel.open(serverAddress);
     }
 
     private static String getString(ByteBuffer buffer) {
         return new String(buffer.array()).trim();
     }
 
-    private String sendMessage(byte[] message) {
+    private String sendMessage(byte[] message) throws ServerException {
         String response = null;
         try {
             socketChannel.write(ByteBuffer.wrap(message));
             response = getMessage();
+        } catch (SocketException e) {
+            throw new ServerException("Il server socket è morto: " + e.getMessage());
         } catch (IOException e) {
-            e.printStackTrace();
+            throw new ServerException(e.getMessage());
         }
         return response;
     }
 
-    private String sendMessage(String message) {
+    private String sendMessage(String message) throws ServerException {
         return sendMessage(message.getBytes());
     }
 
-    public String getMessageAsync() {
+    public String getMessage() throws ServerException {
         ByteBuffer buffer = ByteBuffer.allocate(25000);
         String response = null;
         try {
@@ -91,24 +100,7 @@ public class ServerCommunicator {
         } catch (ClosedByInterruptException e) {
             System.err.println("Task interrotta");
         } catch (IOException e) {
-            e.printStackTrace();
-        } catch (Exception e) {
-            return null;
-        }
-        return response;
-    }
-    public String getMessage() {
-        ByteBuffer buffer = ByteBuffer.allocate(25000);
-        String response = null;
-        try {
-            while(socketChannel.read(buffer) == 0);
-            response = getString(buffer);
-        } catch (ClosedByInterruptException e) {
-            System.err.println("Task interrotta");
-        } catch (IOException e) {
-            e.printStackTrace();
-        } catch (Exception e) {
-            return null;
+            throw new ServerException(e.getMessage());
         }
         return response;
     }
@@ -123,35 +115,37 @@ public class ServerCommunicator {
         return parsed;
     }
 
-    public Result createLobby(String lobbyName, String password) {
+    public Result createLobby(String lobbyName, String password) throws ServerException {
         CreateRequest createRequest = new CreateRequest(lobbyName, password);
         try {
             String jsonRequest = objectMapper.writeValueAsString(createRequest);
             String response = sendMessage(jsonRequest);
             return MessageFactory.getResult(objectMapper.readTree(response));
         } catch (JsonProcessingException e) {
-            return new Failure();
+            throw new ServerException("Impossibile processare risposta del server");
         }
     }
 
-    public Result joinLobby(String lobbyName, String password) {
-        JoinRequest joinRequest = new JoinRequest(lobbyName);
+    public Success joinLobby(String lobbyName, String password) throws ServerException {
+        JoinRequest joinRequest = new JoinRequest(lobbyName, password);
         try {
-            String jsonRequest = objectMapper.writeValueAsString(joinRequest);
-            String response = sendMessage(jsonRequest);
+            String serializedRequest = objectMapper.writeValueAsString(joinRequest);
+            String response = sendMessage(serializedRequest);
             Result result = MessageFactory.getResult(objectMapper.readTree(response));
-            if (result instanceof Success) {
-                joinedLobby = lobbyName;
-                username = result.message.split(" ")[0];
-            }
-            return result;
-        } catch (Exception e) {
-            e.printStackTrace();
+            if (result instanceof Failure) throw new ServerException(((Failure) result).getMessage());
+            joinedLobby = lobbyName;
+            username = result.message.split(" ")[0];
+            return (Success) result;
+        } catch (JsonProcessingException e) {
+            throw new ServerException("Impossibile processare risposta del server");
         }
-        return new Failure("Impossibile unirsi");
     }
 
-    public void leaveLobby() {
+    public Success joinLobby(String lobbyName) throws ServerException {
+        return joinLobby(lobbyName, null);
+    }
+
+    public void leaveLobby() throws ServerException {
         if (this.joinedLobby == null) return;
         LeaveRequest leaveRequest = new LeaveRequest(this.joinedLobby);
         try {
@@ -161,31 +155,26 @@ public class ServerCommunicator {
             this.username = null;
             this.admin = false;
         } catch (JsonProcessingException e) {
-            e.printStackTrace();
+            throw new ServerException("Impossibile processare risposta del server");
         }
     }
 
-    public Result joinLobby(String lobbyName) {
-        return joinLobby(lobbyName, null);
-    }
 
-    public ArrayList<String[]> getLobbies() {
+    public ArrayList<String[]> getLobbies() throws ServerException {
         GetLobbyRequest getLobbyRequest = new GetLobbyRequest();
         try {
-
             String jsonRequest = objectMapper.writeValueAsString(getLobbyRequest);
-            // Per deserializzare a liste è necessario usare TypeReference per motivi di Type Erasure
-            ArrayList<String[]> response = getValue(sendMessage(jsonRequest), new TypeReference<ArrayList<String[]>>() {
-            });
+            // Per deserializzare le liste è necessario usare TypeReference per motivi di Type Erasure
+            ArrayList<String[]> response = getValue(sendMessage(jsonRequest),
+                    new TypeReference<ArrayList<String[]>>() {});
             return response;
         } catch (JsonProcessingException e) {
-            e.printStackTrace();
-            return null;
+            throw new ServerException("Impossibile processare la risposta del server");
         }
     }
 
-    public ArrayList<String[]> getPlayers() {
-        if (joinedLobby == null) return null;
+    public ArrayList<String[]> getPlayers() throws ServerException {
+        if (joinedLobby == null) throw new ServerException("Non sei in nessuna Lobby");
         GetPlayersRequest getPlayersRequest = new GetPlayersRequest(joinedLobby);
         try {
             String jsonRequest = objectMapper.writeValueAsString(getPlayersRequest);
@@ -198,7 +187,7 @@ public class ServerCommunicator {
         }
     }
 
-    public ArrayList<String> getTurns() {
+    public ArrayList<String> getTurns() throws ServerException {
         ArrayList<String[]> players = getPlayers();
         return players.stream().map(player -> player[0]).collect(Collectors.toCollection(ArrayList::new));
     }
@@ -209,7 +198,7 @@ public class ServerCommunicator {
             try {
                 return objectMapper.writeValueAsString(cella);
             } catch (JsonProcessingException e) {
-                throw new RuntimeException(e);
+                return null;
             }
         }).collect(Collectors.toCollection(ArrayList::new));
 
@@ -222,14 +211,13 @@ public class ServerCommunicator {
             try {
                 return objectMapper.readValue(cella, Cella.class);
             } catch (JsonProcessingException e) {
-                e.printStackTrace();
                 return null;
             }
         }).collect(Collectors.toCollection(ArrayList::new));
         return deserialized;
     }
 
-    public void syncPlayers(ArrayList<Cella> cells) {
+    public void syncPlayers(ArrayList<Cella> cells) throws ServerException {
         if (joinedLobby == null) return;
         ArrayList<String> jsonised = jsoniseCells(cells);
         UpdateCellsRequest updateCellsRequest = new UpdateCellsRequest(this.joinedLobby, jsonised);
@@ -238,26 +226,26 @@ public class ServerCommunicator {
             System.out.println(request);
             sendMessage(request);
         } catch (JsonProcessingException e) {
-            System.err.println("Couldn't parse");
+            throw new ServerException("Impossibile processare la risposta del server");
         }
     }
 
-    public void initializePlayers(ArrayList<ArrayList<Cella>> campo, int bombs) {
+    public void initializePlayers(ArrayList<ArrayList<Cella>> campo, int bombs) throws ServerException {
         if (joinedLobby == null) return;
-        ArrayList<ArrayList<String>> jsonisedCampo = campo
+        ArrayList<ArrayList<String>> serializedCampo = campo
                 .stream().map(this::jsoniseCells)
                 .collect(Collectors.toCollection(ArrayList::new));
         InitializeFieldRequest initializeFieldRequest = new InitializeFieldRequest
-                (this.joinedLobby, campo.size(), campo.get(0).size(), bombs, jsonisedCampo);
+                (this.joinedLobby, campo.size(), campo.get(0).size(), bombs, serializedCampo);
         try {
             String request = objectMapper.writeValueAsString(initializeFieldRequest);
             sendMessage(request);
         } catch (JsonProcessingException e) {
-            System.err.println("Couldn't parse");
+            throw new ServerException("Impossibile processare la risposta del server");
         }
     }
 
-    public void initializePlayers(Cella[][] campo, int bombs) {
+    public void initializePlayers(Cella[][] campo, int bombs) throws ServerException {
         ArrayList<ArrayList<Cella>> campoArrayList = new ArrayList<>();
         for (Cella[] row : campo) {
             campoArrayList.add(new ArrayList<>(Arrays.asList(row)));
@@ -266,7 +254,7 @@ public class ServerCommunicator {
     }
 
     public boolean isConnected() {
-        if (socketChannel == null) return false;
+        if(socketChannel == null) return false;
         return socketChannel.isConnected();
     }
 

@@ -24,32 +24,12 @@ public class ListaLobbyController extends Observable implements Controller, Acti
         this.server = server;
     }
 
-    public void connect() {
-        try {
-            if (!server.isConnected()) server.connect();
-        } catch (ClosedChannelException e) {
-            JOptionPane.showMessageDialog(null, "Server specificato non esiste");
-            e.printStackTrace();
-        } catch (IOException e) {
-            JOptionPane.showMessageDialog(null, "Impossibile connettersi al server");
-            e.printStackTrace();
-        }
+    public void connect(InetSocketAddress socketAddress) throws ServerException {
+        server.changeIP(socketAddress);
+        server.connect();
     }
 
-    public void connect(InetSocketAddress socketAddress) {
-        try {
-            server.changeIP(socketAddress);
-            connect();
-        } catch (ClosedChannelException e) {
-            JOptionPane.showMessageDialog(null, "Server specificato non esiste");
-            e.printStackTrace();
-        } catch (IOException e) {
-            JOptionPane.showMessageDialog(null, "Impossibile connettersi al server");
-            e.printStackTrace();
-        }
-    }
-
-    public void connect(String indirizzo, int porta) {
+    public void connect(String indirizzo, int porta) throws ServerException {
         connect(new InetSocketAddress(indirizzo, porta));
     }
 
@@ -62,10 +42,16 @@ public class ListaLobbyController extends Observable implements Controller, Acti
         this.model.addObserver(this.listaLobby);
         InetSocketAddress socketAddress = null;
         socketAddress = addressInput();
-        if (socketAddress == null) connect();
-        else connect(socketAddress);
-        updateLobbies();
-        return this.listaLobby;
+        if (socketAddress == null) return null;
+        try {
+            connect(socketAddress);
+            updateLobbies();
+            return this.listaLobby;
+        } catch (ServerException e) {
+            System.err.println(e.getMessage());
+            SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(null, e.getMessage()));
+            return null;
+        }
     }
 
     private void updateLobbies() {
@@ -103,13 +89,21 @@ public class ListaLobbyController extends Observable implements Controller, Acti
     public void handleButton(JButton clickedButton) {
         setChanged();
         if (clickedButton == listaLobby.bottoneIndietro) {
-            server.leaveLobby();
+            try {
+                server.leaveLobby();
+            } catch (ServerException e) {
+                SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(null, e.getMessage()));
+            }
             notifyObservers(Window.Menu);
         } else if (clickedButton == listaLobby.bottoneAggiorna) {
-            if (!server.isConnected()) {
-                connect();
+            try {
+                if (!server.isConnected()) {
+                    server.connect();
+                }
+                updateLobbies();
+            } catch (ServerException e) {
+                JOptionPane.showMessageDialog(this.listaLobby, e.getMessage());
             }
-            updateLobbies();
         } else if (clickedButton == listaLobby.bottoneLobby) {
             if (!server.isConnected()) {
                 JOptionPane.showMessageDialog(this.listaLobby, "Non connesso ad alcun server");
@@ -118,23 +112,40 @@ public class ListaLobbyController extends Observable implements Controller, Acti
             String nome = JOptionPane.showInputDialog(this.listaLobby, "Scegli nome lobby");
             if (nome == null) return;
             String password = JOptionPane.showInputDialog(this.listaLobby, "Scegli password lobby(ESC per nessuna)");
-            Message message = server.createLobby(nome, password);
-            if (message == null) return;
-            else if(message instanceof Failure) {
-                JOptionPane.showMessageDialog(this.listaLobby, ((Failure) message).message);
+            try {
+                Message message = server.createLobby(nome, password);
+                if (message instanceof Failure) {
+                    JOptionPane.showMessageDialog(this.listaLobby, ((Failure) message).message);return;
+                }
+            } catch (ServerException e) {
+                JOptionPane.showMessageDialog(this.listaLobby, e.getMessage());
                 return;
             }
-            updateLobbies();
-            server.joinLobby(nome, password);
-            server.admin = true;
-            setChanged();
-            notifyObservers(Window.Lobby);
+            try {
+                updateLobbies();
+                server.joinLobby(nome, password);
+                server.admin = true;
+                setChanged();
+                notifyObservers(Window.Lobby);
+            } catch (ServerException e) {
+                JOptionPane.showMessageDialog(this.listaLobby, e.getMessage());
+            }
         } else if (clickedButton == listaLobby.bottoneServer) {
             InetSocketAddress socketAddress = addressInput();
-            connect(socketAddress);
+            if (socketAddress == null) return;
+            try {
+                connect(socketAddress);
+            } catch (ServerException e) {
+                JOptionPane.showMessageDialog(this.listaLobby, e.getMessage());
+            }
         }
     }
 
+    private void createLobby() {
+
+    }
+
+    // Per il JList
     @Override
     public void mouseClicked(MouseEvent e) {
         JList jList = (JList) e.getSource();
@@ -145,13 +156,13 @@ public class ListaLobbyController extends Observable implements Controller, Acti
     private void joinLobby(int index, String name) {
         int userAnswer = JOptionPane.showConfirmDialog(this.listaLobby, String.format("Vuoi veramente unirti a %s?", name));
         if (userAnswer != 0) return; // Se l'utente non ha premuto Sì
-        Result result = server.joinLobby(model.getLobbyName(index));
-        if (!result.isSuccess()) {
-            JOptionPane.showMessageDialog(this.listaLobby, result.message);
-            return;
+        try {
+            Result result = server.joinLobby(model.getLobbyName(index));
+            setChanged();
+            notifyObservers(Window.Lobby);
+        } catch (ServerException e) {
+            JOptionPane.showMessageDialog(this.listaLobby, e.getMessage());
         }
-        setChanged();
-        notifyObservers(Window.Lobby);
     }
 
     @Override
@@ -174,22 +185,23 @@ public class ListaLobbyController extends Observable implements Controller, Acti
     }
 
     public InetSocketAddress addressInput() {
-        String indirizzo = JOptionPane.showInputDialog(this.listaLobby, "Inserisci indirizzo ip", "51.75.206.159:8888");
+        String indirizzo = JOptionPane.showInputDialog(this.listaLobby, "Inserisci indirizzo IP", "51.75.206.159:8888");
         if (indirizzo == null || indirizzo.isEmpty()) return null;
         int porta = -1;
-        if (indirizzo.contains(":")) {
-            String tokens[] = indirizzo.split(":");
-            indirizzo = tokens[0];
-            try {
-                porta = Integer.parseInt(tokens[1]);
-                return new InetSocketAddress(indirizzo, porta);
-            } catch (NumberFormatException e) {
-                System.err.println("Porta incorretta, proseguiamo");
-            }
+        String tokens[] = indirizzo.split(":");
+        indirizzo = tokens[0];
+        try {
+            porta = Integer.parseInt(tokens[1]);
+            return new InetSocketAddress(indirizzo, porta);
+        } catch (NullPointerException | ArrayIndexOutOfBoundsException e) {
+            return new InetSocketAddress(indirizzo, 8888);
+        } catch (NumberFormatException e) {
+            System.err.println("Porta incorretta, proseguiamo");
         }
         while (porta < 0 || porta > 65535) {
             try {
                 String input = JOptionPane.showInputDialog(this.listaLobby, "Inserisci porta");
+                if (input == null) return null;
                 porta = Integer.parseInt(input);
                 if (porta < 0 || porta > 65535)
                     JOptionPane.showMessageDialog(this.listaLobby, "Inserisci una porta corretta!");
@@ -200,5 +212,13 @@ public class ListaLobbyController extends Observable implements Controller, Acti
             break;
         }
         return new InetSocketAddress(indirizzo, porta);
+    }
+
+    public static void main(String[] args) {
+        String ciao = "cia";
+        String ciuz = "cia";
+        ciao += "b";
+                ciuz += "b";
+        System.out.println(ciuz == ciao);
     }
 }

@@ -84,6 +84,10 @@ public class Server {
         }
         buffer.flip();
         String requestString = new String(buffer.array()).trim();
+        if(requestString.equals("ping")) {
+            client.write(ByteBuffer.wrap("pong".getBytes()));
+            return;
+        }
         JsonNode jsonRequest = null;
         try {
             jsonRequest = mapper.readTree(requestString);
