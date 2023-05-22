@@ -12,8 +12,12 @@ import java.net.SocketException;
 import java.nio.ByteBuffer;
 import java.nio.channels.ClosedByInterruptException;
 import java.nio.channels.SocketChannel;
+import java.nio.channels.UnresolvedAddressException;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.concurrent.locks.Lock;
+import java.util.concurrent.locks.ReentrantLock;
+import java.util.concurrent.locks.ReentrantReadWriteLock;
 import java.util.stream.Collectors;
 
 public class ServerCommunicator {
@@ -24,6 +28,7 @@ public class ServerCommunicator {
     SocketChannel socketChannel;
     private InitializeFieldRequest initializeFieldRequest;
     private JsonMapper objectMapper = new JsonMapper();
+
 
     ServerCommunicator() {
         this(null);
@@ -47,6 +52,8 @@ public class ServerCommunicator {
             this.socketChannel = SocketChannel.open(this.serverAddress);
         } catch (IOException e) {
             throw new ServerException(e.getMessage());
+        } catch (UnresolvedAddressException e) {
+            throw new ServerException("Indirizzo invalido");
         } catch (NullPointerException e) {
             throw new ServerException("Indirizzo Server non definito");
         }
@@ -63,7 +70,7 @@ public class ServerCommunicator {
     public void changeIP(InetSocketAddress newIP) throws ServerException {
         this.serverAddress = newIP;
         try {
-            if(this.socketChannel != null)
+            if (this.socketChannel != null)
                 this.socketChannel.close();
         } catch (IOException e) {
             throw new ServerException("Couldn't close socket");
@@ -105,12 +112,13 @@ public class ServerCommunicator {
         return response;
     }
 
-    private <T> T getValue(String json, final TypeReference<T> type) throws JsonProcessingException {
+    private <T> T getValue(String json, final TypeReference<T> type) throws JsonProcessingException  {
         T parsed = null;
         try {
             parsed = objectMapper.readValue(json, type);
         } catch (JsonProcessingException e) {
             System.err.printf("Couldn't parse %s %n", json);
+            e.printStackTrace();
         }
         return parsed;
     }
@@ -132,7 +140,7 @@ public class ServerCommunicator {
             String serializedRequest = objectMapper.writeValueAsString(joinRequest);
             String response = sendMessage(serializedRequest);
             Result result = MessageFactory.getResult(objectMapper.readTree(response));
-            if (result instanceof Failure) throw new ServerException(((Failure) result).getMessage());
+            if (result instanceof Failure) throw new ServerException(result.getMessage());
             joinedLobby = lobbyName;
             username = result.message.split(" ")[0];
             return (Success) result;
@@ -159,6 +167,12 @@ public class ServerCommunicator {
         }
     }
 
+    public void disconnect() throws ServerException {
+        if(!isConnected()) return;
+        changeIP(null);
+        socketChannel = null;
+    }
+
 
     public ArrayList<String[]> getLobbies() throws ServerException {
         GetLobbyRequest getLobbyRequest = new GetLobbyRequest();
@@ -166,7 +180,8 @@ public class ServerCommunicator {
             String jsonRequest = objectMapper.writeValueAsString(getLobbyRequest);
             // Per deserializzare le liste è necessario usare TypeReference per motivi di Type Erasure
             ArrayList<String[]> response = getValue(sendMessage(jsonRequest),
-                    new TypeReference<ArrayList<String[]>>() {});
+                    new TypeReference<ArrayList<String[]>>() {
+                    });
             return response;
         } catch (JsonProcessingException e) {
             throw new ServerException("Impossibile processare la risposta del server");
@@ -254,7 +269,7 @@ public class ServerCommunicator {
     }
 
     public boolean isConnected() {
-        if(socketChannel == null) return false;
+        if (socketChannel == null) return false;
         return socketChannel.isConnected();
     }
 

@@ -3,6 +3,7 @@ package client;
 import request.InitializeFieldRequest;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Observable;
 
 public class Campo extends Observable {

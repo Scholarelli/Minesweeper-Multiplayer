@@ -47,6 +47,7 @@ public class LobbyController extends Observable implements Controller, ActionLis
                     try {
                         players = server.getPlayers();
                     } catch (ServerException e) {
+                        System.out.println("wow");
                         System.err.println(e.getMessage());
                     }
                 }
@@ -91,6 +92,10 @@ public class LobbyController extends Observable implements Controller, ActionLis
         this.lobby.dispose();
         this.model = null;
         this.lobby = null;
+        if(playersListener != null) cancelPlayerListener();
+    }
+
+    private void cancelPlayerListener() {
         this.playersListener.cancel(false);
         this.playersListener = null;
     }
@@ -106,16 +111,17 @@ public class LobbyController extends Observable implements Controller, ActionLis
         if(button == lobby.BottoneIndietro) {
             try {
                 server.leaveLobby();
+                server.disconnect();
             } catch (ServerException e) {
-                JOptionPane.showMessageDialog(this.lobby, e.getMessage());
+                WindowSwitcher.showError(this.lobby, e);
                 setChanged();
                 notifyObservers(Window.Menu);
             }
             setChanged();
-            notifyObservers(Window.LobbyList);
+            notifyObservers(Window.Menu);
         } else if (button == lobby.BottoneInizio) {
             if(!server.admin) {
-                JOptionPane.showMessageDialog(this.lobby, "Permesso negato");
+                WindowSwitcher.showError(this.lobby, "Permesso Negato");
                 return;
             }
             setChanged();

@@ -1,4 +1,5 @@
 package server;
+
 import com.fasterxml.jackson.core.JsonParseException;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -84,7 +85,7 @@ public class Server {
         }
         buffer.flip();
         String requestString = new String(buffer.array()).trim();
-        if(requestString.equals("ping")) {
+        if (requestString.equals("ping")) {
             client.write(ByteBuffer.wrap("pong".getBytes()));
             return;
         }
@@ -164,9 +165,7 @@ public class Server {
         Lobby lobby = lobbies.get(request.lobbyName);
         try {
             if (lobby == null) return mapper.writeValueAsString(new Failure("Impossibile trovare lobby"));
-            if (lobby.password != null && request.password != null &&
-                    lobby.hasPassword() &&
-                    request.password.trim().equals(lobby.password.trim()))
+            if (lobby.hasPassword() && !request.password.equals(lobby.password))
                 return mapper.writeValueAsString(new Failure("Password non corrisponde"));
             String playerName = String.format("user%d", lobby.getPlayerCount());
             InetSocketAddress senderAddress = (InetSocketAddress) client.getRemoteAddress();

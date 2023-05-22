@@ -3,6 +3,7 @@ package client;
 import request.InitializeFieldRequest;
 
 import javax.swing.*;
+import java.awt.*;
 import java.util.Observable;
 import java.util.Observer;
 
@@ -76,5 +77,12 @@ public class WindowSwitcher extends JFrame implements Observer {
     public void update(Observable o, Object arg) {
         if (!(arg instanceof Window)) return;
         switchWindow((Window) arg);
+    }
+
+    static void showError(Component parent, Exception e) {
+        JOptionPane.showMessageDialog(parent, e.getMessage(), "Errore", JOptionPane.ERROR_MESSAGE);
+    }
+    static void showError(Component parent, String message) {
+        JOptionPane.showMessageDialog(parent, message, "Errore", JOptionPane.ERROR_MESSAGE);
     }
 }
