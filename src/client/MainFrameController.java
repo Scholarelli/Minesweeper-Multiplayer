@@ -5,13 +5,13 @@ import java.awt.event.*;
 import java.util.Observable;
 
 public class MainFrameController extends Observable implements ActionListener, Controller {
-    protected MainFrame mainFrame;
+    protected MainFrameView mainFrameView;
     MainFrameController() {
 
     }
-    MainFrameController(MainFrame mainFrame) {
-        this.mainFrame = mainFrame;
-        mainFrame.addController(this);
+    MainFrameController(MainFrameView mainFrameView) {
+        this.mainFrameView = mainFrameView;
+        mainFrameView.addController(this);
     }
 
     @Override
@@ -22,25 +22,25 @@ public class MainFrameController extends Observable implements ActionListener, C
 
     public void handleClick(JButton button) {
         setChanged();
-        if(button == mainFrame.bottone_uscita) {
-            mainFrame.dispatchEvent(new WindowEvent(mainFrame, WindowEvent.WINDOW_CLOSING));
-        } else if (button == mainFrame.bottone_Multyplayer) {
-            notifyObservers(Window.LobbyList);
-        } else if (button == mainFrame.bottone_Singleplayer) {
-            notifyObservers(Window.Game);
+        if(button == mainFrameView.bottone_uscita) {
+            mainFrameView.dispatchEvent(new WindowEvent(mainFrameView, WindowEvent.WINDOW_CLOSING));
+        } else if (button == mainFrameView.bottone_Multyplayer) {
+            notifyObservers(SwitchWindow.toLobbyList());
+        } else if (button == mainFrameView.bottone_Singleplayer) {
+            notifyObservers(SwitchWindow.toGame());
         }
     }
 
     @Override
     public JFrame getNewView() {
-        this.mainFrame = new MainFrame();
-        this.mainFrame.addController(this);
-        return this.mainFrame;
+        this.mainFrameView = new MainFrameView();
+        this.mainFrameView.addController(this);
+        return this.mainFrameView;
     }
 
     @Override
     public void disposeOfView() {
-        this.mainFrame.dispose();
-        this.mainFrame = null;
+        this.mainFrameView.dispose();
+        this.mainFrameView = null;
     }
 }

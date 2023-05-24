@@ -1,13 +1,25 @@
 package server;
 
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 import java.net.InetSocketAddress;
 import java.nio.channels.SocketChannel;
 
 public class Player {
     public String username;
-    public InetSocketAddress address;
-    public SocketChannel socket;
     public boolean admin = false;
+    @JsonIgnore
+    public InetSocketAddress address;
+    @JsonIgnore
+    public SocketChannel socket;
+
+    @JsonCreator
+    Player(@JsonProperty("username") String username,@JsonProperty("admin") boolean admin) {
+        this.username = username;
+        this.admin = admin;
+    }
 
     Player(String username, InetSocketAddress address, boolean admin) {
         this.username = username;

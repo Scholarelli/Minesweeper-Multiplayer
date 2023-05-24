@@ -8,7 +8,6 @@ public class UpdateCellsRequest extends Request {
     public UpdateCellsRequest(String lobbyName, ArrayList<String> cells) {
         super(lobbyName);
         this.cells = cells;
-        requestType = RequestType.UPDATECELLS;
     }
 
     public UpdateCellsRequest() {

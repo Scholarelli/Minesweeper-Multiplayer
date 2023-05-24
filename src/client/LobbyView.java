@@ -1,5 +1,7 @@
 package client;
 
+import server.Player;
+
 import javax.swing.*;
 import java.awt.*;
 import java.awt.event.ActionListener;
@@ -8,14 +10,14 @@ import java.util.ArrayList;
 import java.util.Observable;
 import java.util.Observer;
 
-public class Lobby extends JFrame implements Observer {
+public class LobbyView extends JFrame implements Observer {
     public JList listaUtenti;
     private JPanel panel1;
     public JButton BottoneInizio;
     public JButton BottoneIndietro;
 
 
-    public Lobby(){
+    public LobbyView(){
 
         setTitle("Mine Sweeper");
         setLocationRelativeTo(null); // quando apre la finestra la genera al centro
@@ -54,13 +56,13 @@ public class Lobby extends JFrame implements Observer {
     @Override
     public void update(Observable o, Object arg) {
         if (!(arg instanceof ArrayList)) return;
-        ArrayList<String[]> players = (ArrayList<String[]>) arg;
+        ArrayList<Player> players = (ArrayList<Player>) arg;
         DefaultListModel<String> listModel = new DefaultListModel<>();
-        for (String[] player : players) {
-            StringBuilder playerString = new StringBuilder(player[0]);
-            if (!(player.length == 2 || player[2] == null))
-                playerString.append(" [ADMIN]");
-            System.out.println(playerString);
+        for (Player player : players) {
+            StringBuilder playerString = new StringBuilder(player.username);
+            if (player.isAdmin()) {
+                playerString.append("[ADMIN]");
+            }
             listModel.addElement(playerString.toString());
         }
         listaUtenti.setModel(listModel);

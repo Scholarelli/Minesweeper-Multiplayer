@@ -5,7 +5,7 @@ import java.awt.event.MouseEvent;
 import java.awt.event.MouseListener;
 
 public class GiocoController implements MouseListener, Controller {
-    protected Gioco gioco;
+    protected GiocoView giocoView;
     protected Campo campo;
 
     GiocoController() {
@@ -15,28 +15,28 @@ public class GiocoController implements MouseListener, Controller {
     GiocoController(Campo campo) {
         this.campo = campo;
     }
-    GiocoController(Campo campo, Gioco gioco) {
-        this.gioco = gioco;
+    GiocoController(Campo campo, GiocoView giocoView) {
+        this.giocoView = giocoView;
         this.campo = campo;
-        this.gioco.addMouseListenerButtons(this);
-        campo.addObserver(gioco);
-        gioco.updateFlagsCounter(campo.getBombsCounter());
+        this.giocoView.addMouseListenerButtons(this);
+        campo.addObserver(giocoView);
+        giocoView.updateFlagsCounter(campo.getBombsCounter());
     }
 
     @Override
     public JFrame getNewView() {
-        this.gioco = new Gioco(campo.getColumns(), campo.getRows());
-        campo.addObserver(gioco);
-        gioco.updateFlagsCounter(campo.getBombsCounter());
-        this.gioco.addMouseListenerButtons(this);
-        return this.gioco;
+        this.giocoView = new GiocoView(campo.getColumns(), campo.getRows());
+        campo.addObserver(giocoView);
+        giocoView.updateFlagsCounter(campo.getBombsCounter());
+        this.giocoView.addMouseListenerButtons(this);
+        return this.giocoView;
     }
 
     @Override
     public void disposeOfView() {
-        campo.deleteObserver(gioco);
-        gioco.dispose();
-        gioco = null;
+        campo.deleteObserver(giocoView);
+        giocoView.dispose();
+        giocoView = null;
     }
 
 
@@ -46,7 +46,7 @@ public class GiocoController implements MouseListener, Controller {
 
     @Override
     public void mousePressed(MouseEvent e) {
-        Gioco.CampoMinato.Cella bottone = (Gioco.CampoMinato.Cella) e.getSource();
+        GiocoView.CampoMinato.Cella bottone = (GiocoView.CampoMinato.Cella) e.getSource();
         int x = bottone.x;
         int y = bottone.y;
         StatoCella statoCella = campo.getStato(x, y);
@@ -57,22 +57,22 @@ public class GiocoController implements MouseListener, Controller {
             } else if (statoCella == StatoCella.Bandiera) {
                 campo.toggleBandiera(x, y);
                 campo.notifyObservers();
-                gioco.updateFlagsCounter(campo.getBombsCounter());
+                giocoView.updateFlagsCounter(campo.getBombsCounter());
             }
         } else if (SwingUtilities.isRightMouseButton(e)) {
             if (statoCella != StatoCella.Scoperta) {
                 campo.toggleBandiera(x, y);
                 campo.notifyObservers();
-                gioco.updateFlagsCounter(campo.getBombsCounter());
+                giocoView.updateFlagsCounter(campo.getBombsCounter());
             }
         }
         if (campo.hasLost()) {
-            SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(gioco, "HAI PERSO"));
-            gioco.removeMouseListenerButtons(this);
+            SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(giocoView, "HAI PERSO"));
+            giocoView.removeMouseListenerButtons(this);
             campo.rivelaTutto();
         } else if (campo.hasWon()) {
-            JOptionPane.showMessageDialog(gioco, "HAI VINTO");
-            gioco.removeMouseListenerButtons(this);
+            JOptionPane.showMessageDialog(giocoView, "HAI VINTO");
+            giocoView.removeMouseListenerButtons(this);
         }
     }
 

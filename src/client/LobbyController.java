@@ -1,6 +1,5 @@
 package client;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
 import request.*;
 
 import javax.swing.*;
@@ -8,82 +7,38 @@ import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseListener;
-import java.util.ArrayList;
 import java.util.Observable;
 
 public class LobbyController extends Observable implements Controller, ActionListener, MouseListener {
-    Lobby lobby;
+    LobbyView lobby;
     LobbyModel model;
-    ServerCommunicator server;
-    PlayersListener playersListener;
+    ServerSender serverSender;
+    ServerConnection server;
+    MessageGetter listener;
+    ServerListener serverListener;
 
-    class PlayersListener extends SwingWorker {
-        ArrayList<String[]> players;
 
-        PlayersListener() {
-            try {
-                players = server.getPlayers();
-                model.update(players);
-            } catch (ServerException e) {
-                System.err.println(e.getMessage());
-            }
-        }
-        @Override
-        public Object doInBackground() {
-            while (true) {
-                Message message;
-                try {
-                    String serverMessage = server.getMessage();
-                    message = MessageFactory.getMessage(serverMessage);
-                } catch (ServerException | JsonProcessingException e) {
-                    System.err.println(e.getMessage());
-                    continue;
-                }
-                if (message instanceof Success) {
-                    Success success = (Success)  message;
-                    if (success.message.equals("admin")) {
-                        server.admin = true;
-                    }
-                    try {
-                        players = server.getPlayers();
-                    } catch (ServerException e) {
-                        System.out.println("wow");
-                        System.err.println(e.getMessage());
-                    }
-                }
-                else if (message instanceof InitializeFieldRequest) {
-                    setChanged();
-                    server.setInitializeFieldRequest((InitializeFieldRequest) message);
-                    notifyObservers(Window.Game);
-                    return null;
-                }
-                if(model == null) {
-                    return null;
-                }
-                if(players != null) model.update(players);
-            }
-        }
-
-        protected void done() {
-            super.done();
-            System.out.println("PlayerListener says goodbye");
-        }
+    LobbyController(ServerSender serverSender, ServerConnection serverConnection, ServerListener listener) {
+        this.serverSender = serverSender;
+        this.server = serverConnection;
+        this.serverListener = listener;
     }
 
-    LobbyController(ServerCommunicator server) {
-        this.server = server;
+    public void setModel(JoinSuccess success) {
+        this.model.username = success.getNewPlayer().username;
+        this.model.admin = success.getNewPlayer().admin;
+        this.model.lobbyName = success.getLobbyName();
+        this.model.update(success.getPlayers());
     }
-
     @Override
     public JFrame getNewView() {
-        this.lobby = new Lobby();
         this.model = new LobbyModel();
+        this.lobby = new LobbyView();
         this.lobby.addController(this);
         this.lobby.addListController(this);
-        this.model.you = server.username;
         this.model.addObserver(this.lobby);
-        this.playersListener = new PlayersListener();
-        playersListener.execute();
+        this.listener = new MessageGetter();
+        this.listener.execute();
         return this.lobby;
     }
 
@@ -92,12 +47,7 @@ public class LobbyController extends Observable implements Controller, ActionLis
         this.lobby.dispose();
         this.model = null;
         this.lobby = null;
-        if(playersListener != null) cancelPlayerListener();
-    }
-
-    private void cancelPlayerListener() {
-        this.playersListener.cancel(false);
-        this.playersListener = null;
+//        if(playersListener != null) playersListener;
     }
 
     @Override
@@ -110,25 +60,63 @@ public class LobbyController extends Observable implements Controller, ActionLis
     public void handleButton(JButton button) {
         if(button == lobby.BottoneIndietro) {
             try {
-                server.leaveLobby();
-                server.disconnect();
+                serverSender.leaveLobby(model.lobbyName);
             } catch (ServerException e) {
                 WindowSwitcher.showError(this.lobby, e);
                 setChanged();
-                notifyObservers(Window.Menu);
+                notifyObservers(SwitchWindow.toMenu());
             }
-            setChanged();
-            notifyObservers(Window.Menu);
         } else if (button == lobby.BottoneInizio) {
-            if(!server.admin) {
+            if(!model.admin) {
                 WindowSwitcher.showError(this.lobby, "Permesso Negato");
-                return;
             }
-            setChanged();
-            notifyObservers(Window.Game);
         }
     }
 
+    class MessageGetter extends SwingWorker<Message, Message> {
+
+        MessageGetter() {
+        }
+        @Override
+        public Message doInBackground() {
+            System.out.println("Ready To Roll");
+            while (true) {
+                Message message = null;
+                try {
+                    message = serverListener.messages.take();
+                } catch (InterruptedException e) {
+                    e.printStackTrace();
+                }
+                System.out.println("Got one Lobby Controller");
+                if (message instanceof Request) {
+                    handle((Request) message);
+                } else if(message instanceof Success) {
+                    handle((Success) message);
+                } else if(message instanceof Failure) {
+                    handle((Failure) message);
+                }
+            }
+        }
+
+        protected void handle(Success success) {
+            if(success instanceof SyncPlayersSuccess) {
+                SwingUtilities.invokeLater(() -> model.update(((SyncPlayersSuccess) success).getPlayers()));
+            }
+        }
+
+        protected void handle(Request request) {
+
+        }
+
+        protected void handle(Failure failure) {
+            SwingUtilities.invokeLater(() -> WindowSwitcher.showError(lobby, failure.getMessage()));
+        }
+
+        protected void done() {
+            super.done();
+            System.out.println("PlayerListener says goodbye");
+        }
+    }
 
     @Override
     public void mouseClicked(MouseEvent e) {

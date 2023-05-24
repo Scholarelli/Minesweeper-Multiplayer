@@ -14,6 +14,5 @@ public class KickRequest extends LeaveRequest {
             @JsonProperty("kicked_address") InetAddress kickedAddress) {
         super(lobbyName);
         this.kickedAddress = kickedAddress;
-        requestType = RequestType.KICK;
     }
 }

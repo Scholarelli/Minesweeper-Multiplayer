@@ -1,5 +1,7 @@
 package client;
 
+import server.Lobby;
+
 import javax.swing.*;
 import java.awt.*;
 import java.awt.event.ActionListener;
@@ -8,7 +10,7 @@ import java.util.ArrayList;
 import java.util.Observable;
 import java.util.Observer;
 
-public class ListaLobby extends JFrame implements Observer {
+public class ListaLobbyView extends JFrame implements Observer {
     private JList listaLobby;
     private JPanel panel1;
     protected JButton bottoneLobby, bottoneServer;
@@ -16,7 +18,7 @@ public class ListaLobby extends JFrame implements Observer {
     protected JButton bottoneAggiorna;
     private JScrollPane scrollPane;
 
-    public ListaLobby() {
+    public ListaLobbyView() {
         setTitle("Mine Sweeper");
         setLocationRelativeTo(null); // quando apre la finestra la genera al centro
         setContentPane(panel1); // imposta il contenuto
@@ -52,12 +54,12 @@ public class ListaLobby extends JFrame implements Observer {
     @Override
     public void update(Observable o, Object arg) {
         if (!(arg instanceof ArrayList)) return; //verifica se l'argomento arg è effettivamente un'istanza di ArrayList
-        ArrayList<String[]> lobbies = (ArrayList<String[]>)  arg; // casting
+        ArrayList<Lobby> lobbies = (ArrayList<Lobby>)  arg; // casting
         DefaultListModel<String> listModel = new DefaultListModel<>(); //classe utilizzata per memorizzare gli elementi di una lista
 
-        for (String[] lobby : lobbies) {
-            StringBuilder lobbyString = new StringBuilder(lobby[0]);//oggetto stingbuilder
-            if (!(lobby.length == 1 || lobby[1] == null))
+        for (Lobby lobby : lobbies) {
+            StringBuilder lobbyString = new StringBuilder(lobby.name);//oggetto stingbuilder
+            if (lobby.hasPassword())
                 lobbyString.append(" [PASSWORD]");
             listModel.addElement(lobbyString.toString()); //lobbyString viene convertita in una stringa finale e aggiunta all'oggetto listModel
         }

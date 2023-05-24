@@ -12,11 +12,9 @@ public class CreateRequest extends Request {
     public CreateRequest(String lobbyName, String password) {
         super(lobbyName);
         this.password = password;
-        requestType = RequestType.CREATE;
     }
 
     public CreateRequest() {
-        requestType = RequestType.CREATE;
     }
 
     public String getPassword() {

@@ -3,7 +3,6 @@ package client;
 import request.InitializeFieldRequest;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Observable;
 
 public class Campo extends Observable {
@@ -35,7 +34,7 @@ public class Campo extends Observable {
         hasWonCondition = rows * columns - bombsCounter;
         Cella[][] field = new Cella[request.field.size()][];
         for (int i = 0; i < request.field.size(); i++) {
-            Cella[] row = ServerCommunicator.deserializeCells(request.field.get(i)).toArray(new Cella[0]);
+            Cella[] row = ServerSender.deserializeCells(request.field.get(i)).toArray(new Cella[0]);
             for (Cella cella : row) {
                 if (cella.isBomb()) {
                     bombs.add(cella);

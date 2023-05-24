@@ -17,12 +17,10 @@ public class JoinRequest extends Request {
             @JsonProperty("password") String password) {
         super(lobbyName);
         this.password = password;
-        requestType = RequestType.JOIN;
     }
 
     public JoinRequest() {
         super();
-        requestType = RequestType.JOIN;
     }
 
     public String getPassword() {

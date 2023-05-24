@@ -12,7 +12,6 @@ import java.net.SocketAddress;
 import java.nio.ByteBuffer;
 import java.nio.channels.*;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -89,17 +88,12 @@ public class Server {
             client.write(ByteBuffer.wrap("pong".getBytes()));
             return;
         }
-        JsonNode jsonRequest = null;
+        Request request = null;
         try {
-            jsonRequest = mapper.readTree(requestString);
+            request = (Request) MessageFactory.getMessage(requestString);
         } catch (JsonParseException e) {
             System.err.println("Couldn't process json");
         }
-        if (jsonRequest == null || jsonRequest.get("type") == null) {
-            client.write(ByteBuffer.wrap("Invalid request".getBytes()));
-            return;
-        }
-        Request request = MessageFactory.getRequest(jsonRequest);
         String response = handleRequest(request, client);
         if (response != null)
             client.write(ByteBuffer.wrap(response.getBytes()));
@@ -133,7 +127,8 @@ public class Server {
                 return mapper.writeValueAsString(new Failure("Lobby già esistente"));
             Lobby lobby = new Lobby(request.lobbyName, request.password);
             lobbies.put(request.lobbyName, lobby);
-            return mapper.writeValueAsString(new Success("Lobby creata"));
+            CreateSuccess createSuccess = new CreateSuccess("Lobby creata", lobby.name, lobby.password);
+            return mapper.writeValueAsString(createSuccess);
         } catch (JsonProcessingException e) {
             return null;
         }
@@ -169,10 +164,15 @@ public class Server {
                 return mapper.writeValueAsString(new Failure("Password non corrisponde"));
             String playerName = String.format("user%d", lobby.getPlayerCount());
             InetSocketAddress senderAddress = (InetSocketAddress) client.getRemoteAddress();
-            lobby.addPlayer(playerName, senderAddress, client);
+            Player player = lobby.addPlayer(playerName, senderAddress, client);
+            ArrayList<Player> players = new ArrayList<>(lobby.players.values());
             joinedPlayers.put(senderAddress, lobby);
-            sendToAllOtherPlayers(lobby, mapper.writeValueAsString(new Success("Lobby has changed")), client.getRemoteAddress());
-            return mapper.writeValueAsString(new Success(String.format("%s si è unito correttamente", playerName)));
+            JoinSuccess joinSuccess = new JoinSuccess("Unito correttamente", player);
+            joinSuccess.setLobbyName(request.lobbyName);
+            SyncPlayersSuccess syncPlayersSuccess = new SyncPlayersSuccess("Nuovo giocatore entrato", players);
+            joinSuccess.setPlayers(players);
+            sendToAllOtherPlayers(lobby, mapper.writeValueAsString(syncPlayersSuccess), client.getRemoteAddress());
+            return mapper.writeValueAsString(joinSuccess);
         } catch (JsonProcessingException e) {
             System.err.println("Something went horribly wrong");
             e.printStackTrace();
@@ -185,7 +185,9 @@ public class Server {
     private String handleRequest(GetLobbyRequest getLobbyRequest) {
         String json = null;
         try {
-            json = mapper.writeValueAsString(getLobbies());
+            GetLobbySuccess getLobbySuccess = new GetLobbySuccess();
+            getLobbySuccess.setLobbies(getLobbies());
+            json = mapper.writeValueAsString(getLobbySuccess);
         } catch (JsonProcessingException e) {
             System.err.println("Couldn't process lobbies");
         }
@@ -270,8 +272,18 @@ public class Server {
                 });
     }
 
-    private ArrayList<String[]> getLobbies() {
-        return lobbies.values().stream().map(lobby -> new String[]{lobby.name, lobby.password}).collect(Collectors.toCollection(ArrayList::new));
+    private void sendToAllPlayers(Lobby lobby, String request) {
+        for(Player player : lobby.players.values()) {
+            try{
+                sendMessage(player.socket, request);
+            } catch (IOException e) {
+                System.err.println(e.getMessage());
+            }
+        }
+    }
+
+    private ArrayList<Lobby> getLobbies() {
+        return new ArrayList<>(lobbies.values());
     }
 
     private ArrayList<String[]> getPlayers(String lobby) {

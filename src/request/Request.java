@@ -2,11 +2,20 @@ package request;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonPropertyOrder;
+import com.fasterxml.jackson.annotation.JsonSubTypes;
+import com.fasterxml.jackson.annotation.JsonTypeInfo;
 
-@JsonPropertyOrder({"type", "request_type", "sender_lobby"})
+@JsonSubTypes({
+        @JsonSubTypes.Type(value = CreateRequest.class, name = "create_request"),
+        @JsonSubTypes.Type(value = GetLobbyRequest.class, name = "get_lobby_request"),
+        @JsonSubTypes.Type(value = GetPlayersRequest.class, name = "get_players_request"),
+        @JsonSubTypes.Type(value = JoinRequest.class, name = "join_request"),
+        @JsonSubTypes.Type(value = KickRequest.class, name = "kick_request"),
+        @JsonSubTypes.Type(value = LeaveRequest.class, name = "leave_request"),
+        @JsonSubTypes.Type(value = UpdateCellsRequest.class, name = "update_request"),
+})
+@JsonPropertyOrder({"message_kind", "sender_lobby"})
 public abstract class Request extends Message {
-    @JsonProperty("request_type")
-    public RequestType requestType;
     @JsonProperty("sender_lobby")
     public String lobbyName;
 
@@ -16,16 +25,7 @@ public abstract class Request extends Message {
     }
 
     Request(@JsonProperty("lobby_name") String lobbyName) {
-        type = MessageType.REQUEST;
         this.lobbyName = lobbyName;
-    }
-
-    public RequestType getRequestType() {
-        return requestType;
-    }
-
-    public void setRequestType(RequestType requestType) {
-        this.requestType = requestType;
     }
 
     public String getLobbyName() {

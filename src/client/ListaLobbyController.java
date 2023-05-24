@@ -1,27 +1,27 @@
 package client;
 
-import request.Failure;
-import request.Message;
-import request.Result;
+import request.*;
 
 import javax.swing.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseListener;
-import java.io.IOException;
 import java.net.InetSocketAddress;
-import java.nio.channels.ClosedChannelException;
-import java.util.ArrayList;
 import java.util.Observable;
 
 public class ListaLobbyController extends Observable implements Controller, ActionListener, MouseListener {
-    ListaLobby listaLobby;
+    ListaLobbyView listaLobbyView;
     ListaLobbyModel model;
-    ServerCommunicator server;
+    ServerSender serverSender;
+    MessageGetter listener;
+    ServerConnection server;
+    ServerListener serverListener;
 
-    ListaLobbyController(ServerCommunicator server) {
-        this.server = server;
+    ListaLobbyController(ServerSender server, ServerConnection serverConnection, ServerListener listener) {
+        this.serverSender = server;
+        this.server = serverConnection;
+        this.serverListener = listener;
     }
 
     public void connect(InetSocketAddress socketAddress) throws ServerException {
@@ -35,54 +35,31 @@ public class ListaLobbyController extends Observable implements Controller, Acti
 
     @Override
     public JFrame getNewView() {
-        this.listaLobby = new ListaLobby();
+        this.listaLobbyView = new ListaLobbyView();
         this.model = new ListaLobbyModel();
-        this.listaLobby.addController(this);
-        this.listaLobby.addListController(this);
-        this.model.addObserver(this.listaLobby);
+        this.listaLobbyView.addController(this);
+        this.listaLobbyView.addListController(this);
+        this.model.addObserver(this.listaLobbyView);
         if (!server.isConnected()) {
-            InetSocketAddress socketAddress = null;
-            socketAddress = addressInput();
+            InetSocketAddress socketAddress = addressInput();
             if (socketAddress == null) return null;
             try {
                 connect(socketAddress);
             } catch (ServerException e) {
                 System.err.println(e.getMessage());
-                SwingUtilities.invokeLater(() -> WindowSwitcher.showError(this.listaLobby, e));
+                SwingUtilities.invokeLater(() -> WindowSwitcher.showError(this.listaLobbyView, e));
                 return null;
             }
         }
-        updateLobbies();
-        return this.listaLobby;
-    }
-
-    private void updateLobbies() {
-        SwingWorker worker = new SwingWorker() {
-            ArrayList<String[]> lobbies = null;
-
-            @Override
-            public Object doInBackground() throws Exception {
-                try {
-                    lobbies = server.getLobbies();
-                } catch (ServerException e) {
-                    return null;
-                }
-                return null;
-            }
-
-            @Override
-            protected void done() {
-                super.done();
-                if (lobbies != null) model.update(lobbies);
-            }
-        };
-        worker.execute();
+        listener = new MessageGetter();
+        listener.execute();
+        return this.listaLobbyView;
     }
 
     @Override
     public void disposeOfView() {
-        this.listaLobby.dispose();
-        this.listaLobby = null;
+        this.listaLobbyView.dispose();
+        this.listaLobbyView = null;
     }
 
     @Override
@@ -94,55 +71,42 @@ public class ListaLobbyController extends Observable implements Controller, Acti
 
     public void handleButton(JButton clickedButton) {
         setChanged();
-        if (clickedButton == listaLobby.bottoneIndietro) {
+        if (clickedButton == listaLobbyView.bottoneIndietro) {
             try {
                 server.disconnect();
             } catch (ServerException e) {
-                SwingUtilities.invokeLater(() -> WindowSwitcher.showError(this.listaLobby, e));
+                SwingUtilities.invokeLater(() -> WindowSwitcher.showError(this.listaLobbyView, e));
             }
-            notifyObservers(Window.Menu);
-        } else if (clickedButton == listaLobby.bottoneAggiorna) {
+            notifyObservers(SwitchWindow.toMenu());
+        } else if (clickedButton == listaLobbyView.bottoneAggiorna) {
             try {
                 if (!server.isConnected()) {
                     server.connect();
                 }
-                updateLobbies();
+                serverSender.getLobbies();
             } catch (ServerException e) {
-                SwingUtilities.invokeLater(() -> WindowSwitcher.showError(this.listaLobby, e));
+                SwingUtilities.invokeLater(() -> WindowSwitcher.showError(this.listaLobbyView, e));
             }
-        } else if (clickedButton == listaLobby.bottoneLobby) {
+        } else if (clickedButton == listaLobbyView.bottoneLobby) {
             if (!server.isConnected()) {
-                JOptionPane.showMessageDialog(this.listaLobby, "Non connesso ad alcun server");
+                JOptionPane.showMessageDialog(this.listaLobbyView, "Non connesso ad alcun server");
                 return;
             }
-            String nome = JOptionPane.showInputDialog(this.listaLobby, "Scegli nome lobby");
+            String nome = JOptionPane.showInputDialog(this.listaLobbyView, "Scegli nome lobby");
             if (nome == null) return;
-            String password = JOptionPane.showInputDialog(this.listaLobby, "Scegli password lobby(ESC per nessuna)");
+            String password = JOptionPane.showInputDialog(this.listaLobbyView, "Scegli password lobby(ESC per nessuna)");
             try {
-                Message message = server.createLobby(nome, password);
-                if (message instanceof Failure) {
-                    JOptionPane.showMessageDialog(this.listaLobby, ((Failure) message).message);
-                    return;
-                }
+                serverSender.createLobby(nome, password);
             } catch (ServerException e) {
-                SwingUtilities.invokeLater(() -> WindowSwitcher.showError(this.listaLobby, e));
-                return;
+                SwingUtilities.invokeLater(() -> WindowSwitcher.showError(this.listaLobbyView, e));
             }
-            try {
-                server.joinLobby(nome, password);
-                server.admin = true;
-                setChanged();
-                notifyObservers(Window.Lobby);
-            } catch (ServerException e) {
-                SwingUtilities.invokeLater(() -> WindowSwitcher.showError(this.listaLobby, e));
-            }
-        } else if (clickedButton == listaLobby.bottoneServer) {
+        } else if (clickedButton == listaLobbyView.bottoneServer) {
             InetSocketAddress socketAddress = addressInput();
             if (socketAddress == null) return;
             try {
                 connect(socketAddress);
             } catch (ServerException e) {
-                SwingUtilities.invokeLater(() -> WindowSwitcher.showError(this.listaLobby, e));
+                SwingUtilities.invokeLater(() -> WindowSwitcher.showError(this.listaLobbyView, e));
             }
         }
     }
@@ -154,20 +118,111 @@ public class ListaLobbyController extends Observable implements Controller, Acti
     // Per il JList
     @Override
     public void mouseClicked(MouseEvent e) {
-        JList jList = (JList) e.getSource();
+        JList<String> jList = (JList<String>) e.getSource();
         if (jList.getSelectedValue() == null) return;
         joinLobby(jList.getSelectedIndex(), (String) jList.getSelectedValue());
     }
 
     private void joinLobby(int index, String name) {
-        int userAnswer = JOptionPane.showConfirmDialog(this.listaLobby, String.format("Vuoi veramente unirti a %s?", name));
+        int userAnswer = JOptionPane.showConfirmDialog(this.listaLobbyView, String.format("Vuoi veramente unirti a %s?", name));
         if (userAnswer != 0) return; // Se l'utente non ha premuto Sì
+        joinLobby(model.getLobbyName(index), null);
+    }
+
+    private void joinLobby(String name, String password) {
         try {
-            Result result = server.joinLobby(model.getLobbyName(index));
-            setChanged();
-            notifyObservers(Window.Lobby);
+            serverSender.joinLobby(name, password);
         } catch (ServerException e) {
-            SwingUtilities.invokeLater(() -> WindowSwitcher.showError(this.listaLobby, e));
+            SwingUtilities.invokeLater(() -> WindowSwitcher.showError(this.listaLobbyView, e));
+        }
+    }
+
+
+    public InetSocketAddress addressInput() {
+        String indirizzo = JOptionPane.showInputDialog(this.listaLobbyView, "Inserisci indirizzo IP", "51.75.206.159:8888");
+        if (indirizzo == null || indirizzo.isEmpty()) return null;
+        int porta = -1;
+        String[] tokens = indirizzo.split(":");
+        indirizzo = tokens[0];
+        try {
+            porta = Integer.parseInt(tokens[1]);
+            return new InetSocketAddress(indirizzo, porta);
+        } catch (NullPointerException | ArrayIndexOutOfBoundsException e) {
+            return new InetSocketAddress(indirizzo, 8888);
+        } catch (NumberFormatException e) {
+            System.err.println("Porta incorretta, proseguiamo");
+        }
+        while (porta < 0 || porta > 65535) {
+            try {
+                String input = JOptionPane.showInputDialog(this.listaLobbyView, "Inserisci porta");
+                if (input == null) return null;
+                porta = Integer.parseInt(input);
+                if (porta < 0 || porta > 65535)
+                    JOptionPane.showMessageDialog(this.listaLobbyView, "Inserisci una porta corretta!");
+            } catch (NumberFormatException exception) {
+                JOptionPane.showMessageDialog(this.listaLobbyView, "Inserisci una porta corretta!");
+                continue;
+            }
+            break;
+        }
+        return new InetSocketAddress(indirizzo, porta);
+    }
+
+
+    class MessageGetter extends SwingWorker<Message, Message> {
+
+        MessageGetter() {
+        }
+
+        @Override
+        protected Message doInBackground() {
+            while (true) {
+                Message message;
+                try {
+                    message = serverListener.messages.take();
+                    if (message instanceof Request) {
+                        handle((Request) message);
+                    } else if (message instanceof Success) {
+                        handle((Success) message);
+                    } else if (message instanceof Failure) {
+                        handle((Failure) message);
+                    }
+                } catch (InterruptedException e) {
+                    e.printStackTrace();
+                }
+            }
+        }
+
+        protected void handle(Request message) {
+        }
+
+        protected void handle(Success success) {
+            if (success instanceof GetLobbySuccess) {
+                updateLobbies((GetLobbySuccess) success);
+            } else if (success instanceof CreateSuccess) {
+                CreateSuccess createSuccess = (CreateSuccess) success;
+                SwingUtilities.invokeLater(() -> joinLobby(createSuccess.name, createSuccess.password));
+            } else if (success instanceof JoinSuccess) {
+                System.out.println("Time to go");
+                SwingUtilities.invokeLater(() -> {
+                    setChanged();
+                    notifyObservers(SwitchWindow.toLobby((JoinSuccess) success));
+                });
+                stop();
+            }
+        }
+
+        protected void handle(Failure failure) {
+            SwingUtilities.invokeLater(() -> WindowSwitcher.showError(listaLobbyView, failure.getMessage()));
+        }
+
+
+        protected void updateLobbies(GetLobbySuccess getLobby) {
+            SwingUtilities.invokeLater(() -> model.update(getLobby.getLobbies()));
+        }
+
+        public void stop() {
+            this.cancel(false);
         }
     }
 
@@ -188,35 +243,5 @@ public class ListaLobbyController extends Observable implements Controller, Acti
 
     @Override
     public void mouseExited(MouseEvent e) {
-    }
-
-    public InetSocketAddress addressInput() {
-        String indirizzo = JOptionPane.showInputDialog(this.listaLobby, "Inserisci indirizzo IP", "51.75.206.159:8888");
-        if (indirizzo == null || indirizzo.isEmpty()) return null;
-        int porta = -1;
-        String tokens[] = indirizzo.split(":");
-        indirizzo = tokens[0];
-        try {
-            porta = Integer.parseInt(tokens[1]);
-            return new InetSocketAddress(indirizzo, porta);
-        } catch (NullPointerException | ArrayIndexOutOfBoundsException e) {
-            return new InetSocketAddress(indirizzo, 8888);
-        } catch (NumberFormatException e) {
-            System.err.println("Porta incorretta, proseguiamo");
-        }
-        while (porta < 0 || porta > 65535) {
-            try {
-                String input = JOptionPane.showInputDialog(this.listaLobby, "Inserisci porta");
-                if (input == null) return null;
-                porta = Integer.parseInt(input);
-                if (porta < 0 || porta > 65535)
-                    JOptionPane.showMessageDialog(this.listaLobby, "Inserisci una porta corretta!");
-            } catch (NumberFormatException exception) {
-                JOptionPane.showMessageDialog(this.listaLobby, "Inserisci una porta corretta!");
-                continue;
-            }
-            break;
-        }
-        return new InetSocketAddress(indirizzo, porta);
     }
 }

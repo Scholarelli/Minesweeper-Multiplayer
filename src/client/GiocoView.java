@@ -8,7 +8,7 @@ import java.util.ArrayList;
 import java.util.Observable;
 import java.util.Observer;
 
-public class Gioco extends JFrame implements Observer {
+public class GiocoView extends JFrame implements Observer {
 
     //oggetto = attributi e metodi
     //jlable= testo non modificabile
@@ -20,7 +20,7 @@ public class Gioco extends JFrame implements Observer {
     int timer = 0;
 
 
-    Gioco(int x, int y) {
+    GiocoView(int x, int y) {
        setTitle("Mine Sweeper");
         setLocationRelativeTo(null); // quando apre la finestra la genera al centro
         setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE); // quando si chiude,si chiude il programma
@@ -81,7 +81,7 @@ public class Gioco extends JFrame implements Observer {
 
     }
 
-    Gioco() {
+    GiocoView() {
 
         this(10, 10); // larghezza,lunghezza
 
@@ -108,7 +108,7 @@ public class Gioco extends JFrame implements Observer {
             setVisible(true);
         }
 
-        public CampoMinato(Gioco.CampoMinato x) {
+        public CampoMinato(GiocoView.CampoMinato x) {
             this.larghezza = x.larghezza;
             this.altezza = x.altezza;
             CampoMinato = new Cella[altezza][larghezza]; // dichiaro matrice. gli passo i parametri
@@ -248,6 +248,6 @@ public class Gioco extends JFrame implements Observer {
 
     public static void main(String[] args) {
 
-        new Gioco();
+        new GiocoView();
     }
 }

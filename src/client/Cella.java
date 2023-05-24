@@ -1,7 +1,6 @@
 package client;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
-
 enum StatoCella {
     Bandiera,
     Scoperta,

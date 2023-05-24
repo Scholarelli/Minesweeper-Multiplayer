@@ -4,7 +4,7 @@ import javax.swing.*;
 import java.awt.*;
 import java.awt.event.ActionListener;
 
-public class MainFrame extends JFrame {
+public class MainFrameView extends JFrame {
     protected JButton bottone_Singleplayer;
     protected JButton bottone_Multyplayer;
     protected JButton bottone_uscita;
@@ -12,7 +12,7 @@ public class MainFrame extends JFrame {
     private JLabel TitoloPrincipale;
 
 
-    public MainFrame() {
+    public MainFrameView() {
 
         setTitle("Mine Sweeper");
         setLocationRelativeTo(null); // quando apre la finestra la genera al centro
@@ -34,6 +34,6 @@ public class MainFrame extends JFrame {
     }
 
     public static void main(String[] args) {
-        MainFrame pagina = new MainFrame();
+        MainFrameView pagina = new MainFrameView();
     }
 }

@@ -13,7 +13,6 @@ public class InitializeFieldRequest extends Request {
 
     public InitializeFieldRequest() {
         super();
-        this.requestType = RequestType.INITIALIZE;
     }
     public InitializeFieldRequest(String lobbyName) {
         this(lobbyName, 0, 0, 0, null);
@@ -25,7 +24,6 @@ public class InitializeFieldRequest extends Request {
         this.height = height;
         this.bombs = bombs;
         this.field = field;
-        this.requestType = RequestType.INITIALIZE;
         this.players = null;
     }
 
