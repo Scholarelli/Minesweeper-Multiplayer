@@ -13,7 +13,13 @@ public class LobbyModel extends Observable  {
 
     public void update(ArrayList<Player> players) {
         setChanged();
-        this.players = players;
+        this.players = (ArrayList<Player>) players.clone();
+        for(Player player : players) {
+            if(player.username.equals(username)) {
+                player.username += " (you)";
+                if(player.admin) admin = true;
+            }
+        }
         notifyObservers(players);
     }
 }

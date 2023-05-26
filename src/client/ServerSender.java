@@ -8,6 +8,7 @@ import request.*;
 import java.io.IOException;
 import java.net.SocketException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.stream.Collectors;
 
 public class ServerSender {
@@ -31,7 +32,8 @@ public class ServerSender {
             throw new ServerException(e.getMessage());
         }
     }
-    private <T> T getValue(String json, final TypeReference<T> type) throws JsonProcessingException  {
+
+    private <T> T getValue(String json, final TypeReference<T> type) throws JsonProcessingException {
         T parsed = null;
         try {
             parsed = objectMapper.readValue(json, type);
@@ -72,6 +74,7 @@ public class ServerSender {
             throw new ServerException("Impossibile processare risposta del server");
         }
     }
+
     public void getLobbies() throws ServerException {
         GetLobbyRequest getLobbyRequest = new GetLobbyRequest();
         try {
@@ -97,8 +100,8 @@ public class ServerSender {
         }
     }
 
-    private ArrayList<String> jsoniseCells(ArrayList<Cella> cells) {
-        ArrayList<String> jsonised = cells.stream().map(cella -> {
+    private ArrayList<String> jsoniseCells(Cella[] cells) {
+        ArrayList<String> jsonised = Arrays.stream(cells).map(cella -> {
             try {
                 return objectMapper.writeValueAsString(cella);
             } catch (JsonProcessingException e) {
@@ -109,21 +112,8 @@ public class ServerSender {
         return jsonised;
     }
 
-    protected static ArrayList<Cella> deserializeCells(ArrayList<String> cells) {
-        JsonMapper objectMapper = new JsonMapper();
-        ArrayList<Cella> deserialized = cells.stream().map(cella -> {
-            try {
-                return objectMapper.readValue(cella, Cella.class);
-            } catch (JsonProcessingException e) {
-                return null;
-            }
-        }).collect(Collectors.toCollection(ArrayList::new));
-        return deserialized;
-    }
-
     public void syncPlayers(ArrayList<Cella> cells, String lobbyName) throws ServerException {
-        ArrayList<String> jsonised = jsoniseCells(cells);
-        UpdateCellsRequest updateCellsRequest = new UpdateCellsRequest(lobbyName, jsonised);
+        UpdateCellsRequest updateCellsRequest = new UpdateCellsRequest(lobbyName, cells);
         try {
             String request = objectMapper.writeValueAsString(updateCellsRequest);
             System.out.println(request);
@@ -133,13 +123,14 @@ public class ServerSender {
         }
     }
 
-    public void initializePlayers(ArrayList<ArrayList<Cella>> campo, int bombs, String lobbyName) throws ServerException {
+    public void initializePlayers(Cella[][] campo, int bombs, String lobbyName) throws ServerException {
         if (lobbyName == null) return;
-        ArrayList<ArrayList<String>> serializedCampo = campo
-                .stream().map(this::jsoniseCells)
-                .collect(Collectors.toCollection(ArrayList::new));
+        ArrayList<ArrayList<Cella>> newCampo = new ArrayList<>();
+        for(Cella[] celle : campo) {
+            newCampo.add(new ArrayList<>(Arrays.asList(celle)));
+        }
         InitializeFieldRequest initializeFieldRequest = new InitializeFieldRequest
-                (lobbyName, campo.size(), campo.get(0).size(), bombs, serializedCampo);
+                (lobbyName, campo.length, campo[0].length, bombs, newCampo);
         try {
             String request = objectMapper.writeValueAsString(initializeFieldRequest);
             sendMessage(request);

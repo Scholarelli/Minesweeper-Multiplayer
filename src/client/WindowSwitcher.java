@@ -16,22 +16,20 @@ public class WindowSwitcher extends JFrame implements Observer {
     ListaLobbyController listaLobbyController;
     LobbyController lobbyController;
     ServerSender serverCommunicator;
-    ServerListener serverListener;
 
     ServerConnection serverConnection;
     WindowSwitcher() {
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         this.serverConnection = new ServerConnection("127.0.0.1", 8888);
         this.serverCommunicator = new ServerSender(serverConnection);
-        this.serverListener = new ServerListener(serverConnection);
-        listaLobbyController = new ListaLobbyController(serverCommunicator, serverConnection, serverListener);
-        lobbyController = new LobbyController(serverCommunicator, serverConnection, serverListener);
-//        giocoControllerMultiplayer = new GiocoControllerMultiplayer(giocoController.campo, serverCommunicator);
-        setLocationRelativeTo(null);
+        listaLobbyController = new ListaLobbyController(serverCommunicator, serverConnection);
+        lobbyController = new LobbyController(serverCommunicator, serverConnection);
+        giocoControllerMultiplayer = new GiocoControllerMultiplayer(giocoController.campo, serverCommunicator, serverConnection);
         mainFrameController.addObserver(this);
         listaLobbyController.addObserver(this);
         lobbyController.addObserver(this);
         switchContentPane(mainFrameController);
+        setLocationRelativeTo(null);
     }
 
     private void switchContentPane(Controller controller) {
@@ -42,27 +40,31 @@ public class WindowSwitcher extends JFrame implements Observer {
         setVisible(false);
         setContentPane(newView.getContentPane());
         pack();
-        setLocationRelativeTo(null);
         setVisible(true);
     }
 
     public void switchWindow(SwitchWindow chosenWindow) {
         switch (chosenWindow.switchTo) {
             case Game: {
+                if(currentController.equals(mainFrameController)) {
+                    ParametriCampo parametriCampo = ParametriCampo.getDialog();
+                    if (parametriCampo == null) break;
+                    giocoController.campo.crea(parametriCampo.rows, parametriCampo.columns, parametriCampo.bombs);
+                    switchContentPane(giocoController);
+                    break;
+                }
                 InitializeFieldRequest request = (InitializeFieldRequest) chosenWindow.switchInfo;
                 if (request == null) {
                     ParametriCampo parametriCampo = ParametriCampo.getDialog();
                     if (parametriCampo == null) break;
                     giocoController.campo.crea(parametriCampo.rows, parametriCampo.columns, parametriCampo.bombs);
+                    giocoControllerMultiplayer.initialize(null, lobbyController.model);
                 } else {
-//                    giocoControllerMultiplayer.campo.crea(request);
+                    giocoControllerMultiplayer.initialize(request, lobbyController.model);
                 }
-                if (currentController.equals(mainFrameController))
-                    switchContentPane(giocoController);
-                else {
-//                    switchContentPane(giocoControllerMultiplayer);
-                }
+                switchContentPane(giocoControllerMultiplayer);
             }
+            break;
             case LobbyList: {
                 switchContentPane(listaLobbyController);
                 break;

@@ -24,7 +24,7 @@ public class GiocoController implements MouseListener, Controller {
     }
 
     @Override
-    public JFrame getNewView() {
+    public GiocoView getNewView() {
         this.giocoView = new GiocoView(campo.getColumns(), campo.getRows());
         campo.addObserver(giocoView);
         giocoView.updateFlagsCounter(campo.getBombsCounter());

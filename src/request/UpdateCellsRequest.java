@@ -1,11 +1,13 @@
 package request;
 
+import client.Cella;
+
 import java.util.ArrayList;
 
 public class UpdateCellsRequest extends Request {
-    ArrayList<String> cells;
+    ArrayList<Cella> cells;
 
-    public UpdateCellsRequest(String lobbyName, ArrayList<String> cells) {
+    public UpdateCellsRequest(String lobbyName, ArrayList<Cella> cells) {
         super(lobbyName);
         this.cells = cells;
     }
@@ -14,11 +16,11 @@ public class UpdateCellsRequest extends Request {
         this(null, null);
     }
 
-    public ArrayList<String> getCells() {
+    public ArrayList<Cella> getCells() {
         return cells;
     }
 
-    public void setCells(ArrayList<String> cells) {
+    public void setCells(ArrayList<Cella> cells) {
         this.cells = cells;
     }
 }

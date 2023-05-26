@@ -12,9 +12,15 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 public class ServerListener implements Runnable {
     ServerConnection connection;
-    protected BlockingQueue<Message> messages = new LinkedBlockingQueue<>(10);
+    Thread thread;
+    protected BlockingQueue<Message> messages = new LinkedBlockingQueue<>(30);
     ServerListener(ServerConnection connection) {
         this.connection = connection;
+    }
+
+    public void execute() {
+        this.thread = new Thread(this);
+        this.thread.start();
     }
 
     @Override
@@ -22,6 +28,7 @@ public class ServerListener implements Runnable {
         while(true) {
             try {
                 String response = connection.receive();
+                System.out.println(response);
                 Message message = MessageFactory.getMessage(response);
                 messages.put(message);
             } catch (IOException | InterruptedException e) {

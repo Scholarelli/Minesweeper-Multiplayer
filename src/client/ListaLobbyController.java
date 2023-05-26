@@ -9,6 +9,7 @@ import java.awt.event.MouseEvent;
 import java.awt.event.MouseListener;
 import java.net.InetSocketAddress;
 import java.util.Observable;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 public class ListaLobbyController extends Observable implements Controller, ActionListener, MouseListener {
     ListaLobbyView listaLobbyView;
@@ -16,12 +17,10 @@ public class ListaLobbyController extends Observable implements Controller, Acti
     ServerSender serverSender;
     MessageGetter listener;
     ServerConnection server;
-    ServerListener serverListener;
 
-    ListaLobbyController(ServerSender server, ServerConnection serverConnection, ServerListener listener) {
+    ListaLobbyController(ServerSender server, ServerConnection serverConnection) {
         this.serverSender = server;
         this.server = serverConnection;
-        this.serverListener = listener;
     }
 
     public void connect(InetSocketAddress socketAddress) throws ServerException {
@@ -53,6 +52,11 @@ public class ListaLobbyController extends Observable implements Controller, Acti
         }
         listener = new MessageGetter();
         listener.execute();
+        try {
+            serverSender.getLobbies();
+        } catch (ServerException e) {
+            System.err.println(e.getMessage());
+        }
         return this.listaLobbyView;
     }
 
@@ -170,16 +174,18 @@ public class ListaLobbyController extends Observable implements Controller, Acti
 
 
     class MessageGetter extends SwingWorker<Message, Message> {
+        boolean running = true;
 
         MessageGetter() {
         }
 
         @Override
         protected Message doInBackground() {
-            while (true) {
+            while (running) {
                 Message message;
                 try {
-                    message = serverListener.messages.take();
+                    System.out.println("Hey I'm still here!");
+                    message = server.serverListener.messages.take();
                     if (message instanceof Request) {
                         handle((Request) message);
                     } else if (message instanceof Success) {
@@ -191,6 +197,7 @@ public class ListaLobbyController extends Observable implements Controller, Acti
                     e.printStackTrace();
                 }
             }
+            return null;
         }
 
         protected void handle(Request message) {
@@ -200,6 +207,7 @@ public class ListaLobbyController extends Observable implements Controller, Acti
             if (success instanceof GetLobbySuccess) {
                 updateLobbies((GetLobbySuccess) success);
             } else if (success instanceof CreateSuccess) {
+                System.out.println("YASSS");
                 CreateSuccess createSuccess = (CreateSuccess) success;
                 SwingUtilities.invokeLater(() -> joinLobby(createSuccess.name, createSuccess.password));
             } else if (success instanceof JoinSuccess) {
@@ -222,7 +230,7 @@ public class ListaLobbyController extends Observable implements Controller, Acti
         }
 
         public void stop() {
-            this.cancel(false);
+            running = false;
         }
     }
 

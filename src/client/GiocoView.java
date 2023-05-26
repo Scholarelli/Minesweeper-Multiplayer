@@ -1,5 +1,8 @@
 package client;
 
+import com.sun.org.apache.xalan.internal.xsltc.compiler.util.StringStack;
+import server.Player;
+
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
@@ -17,10 +20,11 @@ public class GiocoView extends JFrame implements Observer {
     private JLabel timerLabel;
     private JLabel statusPartita;
     private JLabel contatoreFlag;
+    private JList turni;
     int timer = 0;
 
 
-    GiocoView(int x, int y) {
+    GiocoView(int x, int y, boolean multiplayer) {
        setTitle("Mine Sweeper");
         setLocationRelativeTo(null); // quando apre la finestra la genera al centro
         setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE); // quando si chiude,si chiude il programma
@@ -71,14 +75,26 @@ public class GiocoView extends JFrame implements Observer {
         constraints.fill = GridBagConstraints.BOTH;
         constraints.gridwidth = 3;
         constraints.ipady = 0;
-
-
         gamePanel = new CampoMinato(x, y);
         panel1.add(gamePanel, constraints);
+
+        if(multiplayer) {
+            constraints.gridy = 1;
+            constraints.gridx = 4;
+            constraints.gridwidth = 1;
+            constraints.weighty = 0;
+            constraints.weightx = 1.0;
+            constraints.fill = GridBagConstraints.BOTH;
+            turni = new JList<String>(new String[]{});
+            panel1.add(new JScrollPane(turni), constraints);
+        }
         setContentPane(panel1); //setta il contenuto della finestra
 
         panel1.setBorder(new EmptyBorder(0, 5, 5, 5)); // margini laterali griglia
+    }
 
+    GiocoView(int x, int y) {
+        this(x, y, false);
     }
 
     GiocoView() {
@@ -212,13 +228,27 @@ public class GiocoView extends JFrame implements Observer {
 
     @Override
     public void update(Observable o, Object arg) {
-        gamePanel.setVisible(false); // Evitiamo che Java Swing aggiorni il pannello mentre aggiorniamo i bottoni
         if (!(arg instanceof ArrayList)) return;
-        ArrayList<Cella> changedList = (ArrayList<Cella>) arg;
-        for (Cella cella : changedList) {
-            gamePanel.updateCella(cella.x, cella.y, cella.getTestuale());
+        if(((ArrayList<?>) arg).get(0) instanceof Cella) {
+            gamePanel.setVisible(false); // Evitiamo che Java Swing aggiorni il pannello mentre aggiorniamo i bottoni
+            ArrayList<Cella> changedList = (ArrayList<Cella>) arg;
+            for (Cella cella : changedList) {
+                gamePanel.updateCella(cella.x, cella.y, cella.getTestuale());
+            }
+            gamePanel.setVisible(true);
+        } else if(((ArrayList<?>) arg).get(0) instanceof Player) {
+            System.out.println("doing this");
+            ArrayList<Player> players = (ArrayList<Player>) arg;
+            DefaultListModel<String> turni = new DefaultListModel<>();
+            for(Player player : players) {
+                StringBuilder playerString = new StringBuilder(player.username);
+                if (player.isAdmin()) {
+                    playerString.append("[ADMIN]");
+                }
+                turni.addElement(playerString.toString());
+            }
+            this.turni.setModel(turni);
         }
-        gamePanel.setVisible(true);
     }
 
     private void updateCelle(ArrayList<Cella> celle) {
@@ -248,6 +278,6 @@ public class GiocoView extends JFrame implements Observer {
 
     public static void main(String[] args) {
 
-        new GiocoView();
+         new GiocoView(10, 10, true);
     }
 }

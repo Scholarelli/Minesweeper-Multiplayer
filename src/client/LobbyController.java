@@ -15,13 +15,11 @@ public class LobbyController extends Observable implements Controller, ActionLis
     ServerSender serverSender;
     ServerConnection server;
     MessageGetter listener;
-    ServerListener serverListener;
 
 
-    LobbyController(ServerSender serverSender, ServerConnection serverConnection, ServerListener listener) {
+    LobbyController(ServerSender serverSender, ServerConnection serverConnection) {
         this.serverSender = serverSender;
         this.server = serverConnection;
-        this.serverListener = listener;
     }
 
     public void setModel(JoinSuccess success) {
@@ -70,20 +68,25 @@ public class LobbyController extends Observable implements Controller, ActionLis
             if(!model.admin) {
                 WindowSwitcher.showError(this.lobby, "Permesso Negato");
             }
+            listener.stop();
+            setChanged();
+            notifyObservers(SwitchWindow.toGame());
         }
     }
 
     class MessageGetter extends SwingWorker<Message, Message> {
+        boolean running = true;
 
         MessageGetter() {
         }
         @Override
         public Message doInBackground() {
-            System.out.println("Ready To Roll");
-            while (true) {
+            while (running) {
                 Message message = null;
                 try {
-                    message = serverListener.messages.take();
+                    System.out.println("Getting");
+                    message = server.serverListener.messages.take();
+                    System.out.println("Gotten");
                 } catch (InterruptedException e) {
                     e.printStackTrace();
                 }
@@ -96,8 +99,12 @@ public class LobbyController extends Observable implements Controller, ActionLis
                     handle((Failure) message);
                 }
             }
+            return null;
         }
 
+        protected void stop() {
+            running = false;
+        }
         protected void handle(Success success) {
             if(success instanceof SyncPlayersSuccess) {
                 SwingUtilities.invokeLater(() -> model.update(((SyncPlayersSuccess) success).getPlayers()));
@@ -105,7 +112,21 @@ public class LobbyController extends Observable implements Controller, ActionLis
         }
 
         protected void handle(Request request) {
-
+            if(request instanceof LeaveRequest) {
+                System.out.println("LobbyController has to go");
+                SwingUtilities.invokeLater(() -> {
+                    setChanged();
+                    notifyObservers(SwitchWindow.toLobbyList());
+                });
+                stop();
+            } else if(request instanceof InitializeFieldRequest) {
+                System.out.println("LobbyController has to go");
+                SwingUtilities.invokeLater(() -> {
+                    setChanged();
+                    notifyObservers(SwitchWindow.toGame((InitializeFieldRequest) request));
+                });
+                stop();
+            }
         }
 
         protected void handle(Failure failure) {

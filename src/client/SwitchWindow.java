@@ -1,5 +1,6 @@
 package client;
 
+import request.InitializeFieldRequest;
 import request.JoinSuccess;
 import request.Message;
 
@@ -28,6 +29,10 @@ public class SwitchWindow {
 
     static SwitchWindow toGame() {
         return new SwitchWindow(Window.Game, null);
+    }
+
+    static SwitchWindow toGame(InitializeFieldRequest initializeFieldRequest) {
+        return new SwitchWindow(Window.Game, initializeFieldRequest);
     }
 
 }

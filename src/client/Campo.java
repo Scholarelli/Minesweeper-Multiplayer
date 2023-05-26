@@ -34,7 +34,7 @@ public class Campo extends Observable {
         hasWonCondition = rows * columns - bombsCounter;
         Cella[][] field = new Cella[request.field.size()][];
         for (int i = 0; i < request.field.size(); i++) {
-            Cella[] row = ServerSender.deserializeCells(request.field.get(i)).toArray(new Cella[0]);
+            Cella[] row = request.field.get(i).toArray(new Cella[0]);
             for (Cella cella : row) {
                 if (cella.isBomb()) {
                     bombs.add(cella);
@@ -195,7 +195,7 @@ public class Campo extends Observable {
     }
 
     public int getBombsCounter() {
-        return bombsCounter;
+        return (int) (bombsCounter - bombs.stream().filter(cella -> cella.statoCella == StatoCella.Scoperta).count());
     }
 
     public int getBombsNum() {

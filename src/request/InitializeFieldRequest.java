@@ -1,14 +1,17 @@
 package request;
 
+import client.Cella;
+import server.Player;
+
 import java.util.ArrayList;
 
 public class InitializeFieldRequest extends Request {
     public int width;
     public int height;
     public int bombs;
-    public ArrayList<ArrayList<String>> field;
+    public ArrayList<ArrayList<Cella>> field;
 
-    public ArrayList<String> players;
+    public ArrayList<Player> players;
 
 
     public InitializeFieldRequest() {
@@ -18,7 +21,7 @@ public class InitializeFieldRequest extends Request {
         this(lobbyName, 0, 0, 0, null);
     }
 
-    public InitializeFieldRequest(String lobbyName, int width, int height, int bombs, ArrayList<ArrayList<String>> field) {
+    public InitializeFieldRequest(String lobbyName, int width, int height, int bombs, ArrayList<ArrayList<Cella>> field) {
         super(lobbyName);
         this.width = width;
         this.height = height;
@@ -44,19 +47,19 @@ public class InitializeFieldRequest extends Request {
         this.height = height;
     }
 
-    public ArrayList<ArrayList<String>> getField() {
+    public ArrayList<ArrayList<Cella>> getField() {
         return field;
     }
 
-    public void setField(ArrayList<ArrayList<String>> field) {
+    public void setField(ArrayList<ArrayList<Cella>> field) {
         this.field = field;
     }
 
-    public ArrayList<String> getPlayers() {
+    public ArrayList<Player> getPlayers() {
         return players;
     }
 
-    public void setPlayers(ArrayList<String> players) {
+    public void setPlayers(ArrayList<Player> players) {
         this.players = players;
     }
 

@@ -1,20 +1,16 @@
 package client;
 
-import request.Message;
-
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.ByteBuffer;
 import java.nio.channels.ClosedByInterruptException;
 import java.nio.channels.SocketChannel;
 import java.nio.channels.UnresolvedAddressException;
-import java.util.Arrays;
-import java.util.concurrent.BlockingQueue;
-import java.util.concurrent.LinkedBlockingQueue;
 
 public class ServerConnection {
     private InetSocketAddress address;
     private SocketChannel socket;
+    public ServerListener serverListener;
 
     ServerConnection() {
         this(null);
@@ -22,6 +18,7 @@ public class ServerConnection {
 
     ServerConnection(InetSocketAddress address) {
         this.address = address;
+        this.serverListener = new ServerListener(this);
     }
 
     ServerConnection(String ipAddress, int port) {
@@ -30,12 +27,15 @@ public class ServerConnection {
 
     public void connect(InetSocketAddress socketAddress) throws ServerException {
         this.address = socketAddress;
+        serverListener.thread.interrupt();
+        serverListener = new ServerListener(this);
         connect();
     }
 
     public void connect() throws ServerException {
         try {
             this.socket = SocketChannel.open(this.address);
+            serverListener.execute();
         } catch (IOException e) {
             throw new ServerException(e.getMessage());
         } catch (UnresolvedAddressException e) {
@@ -47,7 +47,10 @@ public class ServerConnection {
 
     public void disconnect() throws ServerException {
         changeIP(null);
+        serverListener.thread.interrupt();
+        serverListener = null;
         socket = null;
+
     }
 
     public void changeIP(String IPAddress, int port) throws ServerException {
@@ -73,7 +76,7 @@ public class ServerConnection {
         try {
             socket.read(buffer);
         } catch (ClosedByInterruptException ignored) {
-            return "";
+            return null;
         }
         return new String(buffer.array()).trim();
     }

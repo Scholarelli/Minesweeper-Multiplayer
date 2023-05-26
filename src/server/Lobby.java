@@ -22,6 +22,8 @@ public class Lobby {
     private boolean hasAdmin = false;
     @JsonIgnore
     private int joinedUsers = 0;
+    @JsonIgnore
+    public boolean discoverable = true;
 
     @JsonCreator
     Lobby(@JsonProperty("name") String name, @JsonProperty("password") String password) {
@@ -87,5 +89,9 @@ public class Lobby {
     @JsonIgnore
     public boolean isEmpty() {
         return this.players.size() == 0;
+    }
+
+    public void gameStarted() {
+        this.discoverable = false;
     }
 }

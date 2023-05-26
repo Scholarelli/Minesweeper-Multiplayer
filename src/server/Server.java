@@ -12,6 +12,7 @@ import java.net.SocketAddress;
 import java.nio.ByteBuffer;
 import java.nio.channels.*;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -72,6 +73,7 @@ public class Server {
                     Lobby lobby = joinedPlayers.get(brokenAddress);
                     lobby.removePlayer(brokenAddress);
                     if (lobby.isEmpty()) lobbies.remove(lobby.name);
+                    sendToAllOtherPlayers(lobby, mapper.writeValueAsString(new SyncPlayersSuccess("Giocatore uscito", getPlayers(lobby.name))), brokenAddress);
                     joinedPlayers.remove(brokenAddress);
                 }
                 client.close(); // Se ritorna -1 significa che il socket è andato
@@ -165,7 +167,7 @@ public class Server {
             String playerName = String.format("user%d", lobby.getPlayerCount());
             InetSocketAddress senderAddress = (InetSocketAddress) client.getRemoteAddress();
             Player player = lobby.addPlayer(playerName, senderAddress, client);
-            ArrayList<Player> players = new ArrayList<>(lobby.players.values());
+            ArrayList<Player> players = lobby.players.values().stream().sorted(Comparator.comparing(player1 -> player1.username)).collect(Collectors.toCollection(ArrayList::new));
             joinedPlayers.put(senderAddress, lobby);
             JoinSuccess joinSuccess = new JoinSuccess("Unito correttamente", player);
             joinSuccess.setLobbyName(request.lobbyName);
@@ -197,7 +199,7 @@ public class Server {
     private String handleRequest(GetPlayersRequest getPlayersRequest) {
         String json = null;
         try {
-            ArrayList<String[]> players = getPlayers(getPlayersRequest.lobbyName);
+            ArrayList<Player> players = getPlayers(getPlayersRequest.lobbyName);
             if (players == null) json = mapper.writeValueAsString(new Failure("Lobby not found"));
             else json = mapper.writeValueAsString(players);
         } catch (JsonProcessingException e) {
@@ -212,17 +214,13 @@ public class Server {
             Lobby lobby = lobbies.get(request.lobbyName);
             Player newAdmin = lobby.removePlayer(senderAddress);
             if (lobby.isEmpty()) lobbies.remove(lobby.name);
-            if (newAdmin != null) {
-                sendMessage(newAdmin.socket, mapper.writeValueAsString("admin"));
-            }
-            notifyLobby(lobby);
-            json = mapper.writeValueAsString(new Success(String.format("Kicked %s", senderAddress.toString())));
+            SyncPlayersSuccess syncPlayersSuccess = new SyncPlayersSuccess("Nuovo giocatore entrato", new ArrayList<>(lobby.players.values()));
+            sendToAllOtherPlayers(lobby, mapper.writeValueAsString(syncPlayersSuccess), senderAddress);
+            json = mapper.writeValueAsString(request);
         } catch (JsonProcessingException e) {
             System.err.println("Something strange happened");
         } catch (NullPointerException e) {
             System.err.println("Lobby non esiste");
-        } catch (IOException e) {
-            System.err.println("Couldn't send to new admin");
         }
         return json;
     }
@@ -242,14 +240,15 @@ public class Server {
     }
 
     private String handleRequest(InitializeFieldRequest initializeFieldRequest, InetSocketAddress socketAddress) {
-        System.out.println("Initializng");
+        System.out.println("Initializing");
         String json = null;
         try {
             Lobby lobby = lobbies.get(initializeFieldRequest.lobbyName);
             if (lobby == null) return mapper.writeValueAsString(new Failure("Lobby does not exist"));
-            initializeFieldRequest.players = lobby.players.values().stream().map(player -> player.username).collect(Collectors.toCollection(ArrayList::new));
+            initializeFieldRequest.players = lobby.players.values().stream().sorted(Comparator.comparing(player -> player.username)).collect(Collectors.toCollection(ArrayList::new));
             String request = mapper.writeValueAsString(initializeFieldRequest);
             sendToAllOtherPlayers(lobby, request, socketAddress);
+            lobby.discoverable = false;
             json = mapper.writeValueAsString(new Success("Initialized"));
         } catch (IOException e) {
 
@@ -267,14 +266,14 @@ public class Server {
                 .map(player -> player.socket).forEach(socket -> {
                     try {
                         sendMessage(socket, request);
-                    } catch (IOException e) {
+                    } catch (IOException ignored) {
                     }
                 });
     }
 
     private void sendToAllPlayers(Lobby lobby, String request) {
-        for(Player player : lobby.players.values()) {
-            try{
+        for (Player player : lobby.players.values()) {
+            try {
                 sendMessage(player.socket, request);
             } catch (IOException e) {
                 System.err.println(e.getMessage());
@@ -283,17 +282,13 @@ public class Server {
     }
 
     private ArrayList<Lobby> getLobbies() {
-        return new ArrayList<>(lobbies.values());
+        return lobbies.values().stream().filter(lobby -> lobby.discoverable).collect(Collectors.toCollection(ArrayList::new));
     }
 
-    private ArrayList<String[]> getPlayers(String lobby) {
+    private ArrayList<Player> getPlayers(String lobby) {
         Lobby chosenLobby = lobbies.get(lobby);
         if (chosenLobby == null) return null;
-        ArrayList<String[]> players = new ArrayList<>();
-        for (Player player : chosenLobby.players.values()) {
-            players.add(new String[]{player.username, player.address.toString(), (player.admin) ? "admin" : null});
-        }
-        return players;
+        return chosenLobby.players.values().stream().sorted(Comparator.comparing(player -> player.username)).collect(Collectors.toCollection(ArrayList::new));
     }
 
     public static void main(String[] args) throws IOException {

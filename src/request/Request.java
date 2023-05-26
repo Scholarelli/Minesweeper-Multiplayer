@@ -13,6 +13,7 @@ import com.fasterxml.jackson.annotation.JsonTypeInfo;
         @JsonSubTypes.Type(value = KickRequest.class, name = "kick_request"),
         @JsonSubTypes.Type(value = LeaveRequest.class, name = "leave_request"),
         @JsonSubTypes.Type(value = UpdateCellsRequest.class, name = "update_request"),
+        @JsonSubTypes.Type(value = InitializeFieldRequest.class, name = "initialize_field")
 })
 @JsonPropertyOrder({"message_kind", "sender_lobby"})
 public abstract class Request extends Message {
